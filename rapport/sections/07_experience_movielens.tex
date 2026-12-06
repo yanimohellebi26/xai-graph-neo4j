@@ -1,0 +1,339 @@
+\section{Expérience sur MovieLens (étape 6)}
+\label{sec:movielens}
+
+\subsection{Protocole}
+
+Pour chacun des \NbUtilisateursTest{} utilisateurs de test et chacun des trois prédicteurs, nous
+expliquons les \textbf{trois premières recommandations} : \NbInstances{} prédictions par modèle.
+Pour chaque prédiction $(u,m)$ :
+\begin{enumerate}
+  \item on énumère les chemins $u - m_1 - x - m$ de l'instantané $\G(t_u)$, ce qui donne l'espace
+  de recherche $\C(u,m)$, et l'on mesure l'effet total des chemins $\Delta_\C$ ;
+  \item chaque stratégie produit une explication pour $k \in \{1, 2, 3, 5, 7, 10, 20\}$ unités,
+  avec trois exceptions : jusqu'à 7 faisceaux, jusqu'à 3 méta-chemins, et jusqu'à 10 arêtes pour
+  l'occlusion, qui les choisit parmi trente arêtes candidates au plus ;
+  \item chaque explication est évaluée par deux interventions, le retrait de $\Sx$ et la
+  conservation de $\Sx$ seule, auxquelles s'ajoute le retrait strict pour les unités formées de
+  chemins ;
+  \item la stabilité est mesurée sur trois graphes perturbés par niveau de bruit ; la fidélité
+  robuste (20 tirages, explications de trois unités ou d'un méta-chemin) et le contrefactuel
+  glouton (budget de dix arêtes), plus coûteux, ne portent que sur la première recommandation de
+  chaque utilisateur.
+\end{enumerate}
+Au total \NbExplicationsTest{} explications sont évaluées sur le jeu de test ; les utilisateurs de
+validation servent à régler la règle de la section~\ref{sec:regle}. Les moyennes sont accompagnées
+d'intervalles de confiance obtenus en rééchantillonnant les utilisateurs
+(tableau~\ref{tab:intervalles} en annexe).
+
+\subsection{Ce que l'on explique : des prédictions très redondantes}
+
+\input{tables/instances}
+
+Le tableau~\ref{tab:instances} décrit les prédictions expliquées. Deux faits cadrent toute la
+suite.
+
+\paragraph{Les chemins portent bien la décision.} Sans les arêtes de $\C(u,m)$, la probabilité
+médiane tombe de \ProbaMedTransparent{} à \ProbaSansCheminsMedTransparent{} pour le modèle
+transparent et de \ProbaMedFastrp{} à \ProbaSansCheminsMedFastrp{} pour la boîte noire, et le film
+quitte les dix premières recommandations dans \SortieTopDixTransparent{} et \SortieTopDixFastrp{}
+des cas. L'espace de recherche contient donc ce qui fonde la décision, y compris pour un modèle
+qui ne raisonne pas en chemins.
+
+\paragraph{Mais ils sont très nombreux.} Une recommandation de tête repose en médiane sur
+\CheminsMedTransparent{} chemins pour le modèle transparent et \CheminsMedFastrp{} pour la boîte
+noire, soit \NeffMedTransparent{} et \NeffMedFastrp{} chemins \emph{effectifs} : aucun chemin ne
+domine. Les deux modèles ne recommandent d'ailleurs pas les mêmes films (\NbInstancesCommunes{}
+prédictions communes sur \NbInstances{}) : ceux de la boîte noire sont moins populaires (degré
+médian \DegFilmMedFastrp{} contre \DegFilmMedTransparent{}), d'où moins de chemins. La
+figure~\ref{fig:exemple-redondant} donne un exemple de prédiction redondante, à comparer à la
+figure~\ref{fig:exemple}.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.95\textwidth]{exemple_explication_redondante}
+\caption{Une prédiction redondante : \ExRedondantChemins{} chemins relient l'utilisateur
+\ExRedondantUtilisateur{} à \ExRedondantFilm{} ($\Neff = \ExRedondantNeff$). Retirer les trois
+meilleurs ne fait perdre que \ExRedondantNecTop{} de l'effet ; retirer le faisceau du film
+\ExRedondantAncre{} (\ExRedondantAretesFaisceau{} arêtes) en fait perdre \ExRedondantNecFaisceau.}
+\label{fig:exemple-redondant}
+\end{figure}
+
+Enfin, seules \VraiesPositivesTransparent{} à \VraiesPositivesFastrpHet{} des recommandations
+expliquées sont des films que l'utilisateur a effectivement aimés ensuite : nous expliquons
+\emph{le modèle} (pourquoi il recommande ce film), pas le phénomène (pourquoi l'utilisateur
+l'aimera), selon la distinction de GraphFramEx.
+
+\subsection{Résultats principaux}
+
+\input{tables/movielens}
+
+Le tableau~\ref{tab:movielens} compare les stratégies à taille égale (trois unités, un seul
+méta-chemin). Cinq constats.
+
+\paragraph{1. Pour le modèle transparent, trois chemins restaurent l'essentiel du score mais n'en
+portent qu'une faible part.}
+Conservés seuls, les trois meilleurs chemins restaurent en moyenne \SufTopTroisTransparent{} de
+l'effet (médiane \MedianeSufTopTransparent{} ; \SufAleaTroisTransparent{} en moyenne pour trois
+chemins tirés au hasard). Deux réserves. La moyenne est tirée vers le haut par les prédictions dont
+la part dépasse 1 : \PartBorneeSufTopTransparent{} sortent même de l'intervalle $[-1 ; 2]$ et, sans
+bornage, la moyenne serait de \BruteSufTopTransparent{} (tableau~\ref{tab:parts-brutes}). Et
+restaurer le score ne suffit pas à maintenir la décision : le film ne reste dans les dix premières
+recommandations que dans \MaintienTopTroisTransparent{} des cas. Retirés, ces trois chemins ne font
+perdre que \NecTopTroisTransparent{} de l'effet en moyenne (médiane \MedianeNecTopTransparent{} ;
+\NecAleaTroisTransparent{} au hasard), et le film ne quitte le top 10 que dans
+\BasculeTopTroisTransparent{} des cas. Le classement n'est pas en cause : les « chemins exacts »,
+classés par leur contribution réelle au score, ne font guère mieux (\NecExactTroisTransparent{}).
+C'est la redondance qui borne la nécessité : quand des centaines de chemins pèsent à peu près
+autant, en retirer trois ne change presque rien.
+
+\paragraph{2. Pour la boîte noire, aucun avantage du classement structurel sur le hasard n'est
+établi.} Les trois chemins de plus grand poids obtiennent \NecTopTroisFastrp{} de nécessité et
+\SufTopTroisFastrp{} de suffisance ; trois chemins aléatoires, \NecAleaTroisFastrp{} et
+\SufAleaTroisFastrp{}. Les intervalles de confiance se recouvrent
+(\IcNecTopTroisFastrp{} contre \IcNecAleaTroisFastrp{} pour la nécessité). La
+section~\ref{sec:importance} en cherche la cause.
+
+\paragraph{3. Les voisins immédiats ne suffisent jamais.} Citer trois films aimés par l'utilisateur
+(les arêtes $u - m_1$ seules) est un peu plus nécessaire que citer trois chemins
+(\NecVoisinsTroisTransparent{} et \NecVoisinsTroisFastrp{}), parce que chaque arête coupe tous les
+chemins qui passent par elle ; mais ces arêtes ne forment aucun chemin complet : leur suffisance
+est nulle pour le modèle transparent, de \SufVoisinsTroisFastrp{} pour la boîte noire, et elles ne
+maintiennent jamais le film dans le top 10.
+
+\paragraph{4. Les faisceaux combinent les deux propriétés.} Trois films aimés \emph{avec} tous
+les chemins qui les relient au film recommandé font perdre \NecFaisceauxTroisTransparent{} de
+l'effet (transparent) et \NecFaisceauxTroisFastrp{} (boîte noire), et suffisent à en restaurer
+\SufFaisceauxTroisTransparent{} et \SufFaisceauxTroisFastrp{}. Au niveau de la décision, le
+résultat est plus net encore : sans ces trois faisceaux, le film quitte le top 10 dans
+\BasculeFaisceauxTroisTransparent{} et \BasculeFaisceauxTroisFastrp{} des cas ; avec eux seuls, il y
+reste dans \MaintienFaisceauxTroisTransparent{} et \MaintienFaisceauxTroisFastrp{} des cas. Un seul
+faisceau fait déjà basculer \BasculeFaisceauxUnTransparent{} et \BasculeFaisceauxUnFastrp{} des
+recommandations. Le prix est la taille réelle : \AretesFaisceauxTroisTransparent{} et
+\AretesFaisceauxTroisFastrp{} arêtes pour trois unités lues.
+
+\paragraph{5. Un méta-chemin est fidèle parce qu'il dit presque tout.} Le méta-chemin de plus
+grand poids -- « des utilisateurs qui ont aimé vos films ont aimé celui-ci » dans
+\PartMetaPrincipalCfTransparent{} des cas pour le modèle transparent et
+\PartMetaPrincipalCfFastrp{} pour la boîte noire -- obtient \NecMetaUnTransparent{} de nécessité
+et \SufMetaUnTransparent{} de suffisance pour le modèle transparent ; mais il réunit
+\CouvertureMetaUnTransparent{} du poids des chemins et \AretesMetaUnTransparent{} arêtes. C'est un
+\emph{résumé} fidèle de l'espace de recherche, pas une
+sélection : il ne dit pas \emph{quels} films ou \emph{quels} utilisateurs comptent. Pour la boîte
+noire hétérogène, sa nécessité est un peu plus faible (\NecMetaUnFastrpHet{}) : ce modèle lit
+aussi les relations de contenu, que le méta-chemin collaboratif ne contient pas
+(tableau~\ref{tab:movielens-het} en annexe).
+
+\paragraph{Ce que montre la nécessité stricte.} La colonne « Néc. stricte » nuance le constat 4.
+Si l'on ne retire que les arêtes propres aux chemins cités, trois faisceaux ne font plus perdre que
+\NecStricteFaisceauxTroisTransparent{} de l'effet au modèle transparent -- à peu près leur part du
+poids des chemins (\CouvertureFaisceauxTroisTransparent{}) -- et \NecStricteFaisceauxTroisFastrp{}
+à la boîte noire. La nécessité des faisceaux vient donc surtout des arêtes $x - m$ qu'ils
+contiennent, partagées avec d'autres chemins. Pour la boîte noire, l'écart est extrême : retirer les
+arêtes médianes de \emph{tous} les chemins collaboratifs ne supprime que
+\NecStricteMetaUnFastrp{} de l'effet, contre \NecStricteMetaUnTransparent{} pour le modèle
+transparent. Ce que lit la boîte noire, ce sont d'abord les arêtes incidentes à l'utilisateur et
+au film -- combien de personnes ont aimé $m$, lesquelles -- bien plus que les chemins complets qui
+les relient. Une explication « par chemins » d'un tel modèle est fidèle par les arêtes qu'elle
+contient, pas par les chemins qu'elle raconte.
+
+\subsection{Fidélité et taille}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{fidelite_vs_k}
+\caption{Nécessité (haut) et suffisance (bas) en fonction du nombre d'unités présentées.}
+\label{fig:fidelite-k}
+\end{figure}
+
+La figure~\ref{fig:fidelite-k} montre qu'\textbf{allonger la liste n'est pas la solution}. Avec
+vingt chemins -- bien au-delà de ce qu'un lecteur parcourt -- la nécessité n'atteint que
+\NecTopVingtTransparent{} (transparent) et \NecTopVingtFastrp{} (boîte noire). Changer d'unité est
+plus efficace que changer de $k$ : pour le modèle transparent, un seul faisceau
+(\NecFaisceauxUnTransparent{}) est plus nécessaire que vingt chemins ; pour la boîte noire, deux
+faisceaux (\NecFaisceauxDeuxFastrp{}) y suffisent.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{compromis_fidelite_taille}
+\caption{Équilibre entre nécessité et suffisance (moyenne harmonique) selon la taille
+\emph{lue} (haut ; la zone verte marque les sept unités de la borne de lisibilité) et selon la
+taille \emph{réelle} en arêtes (bas).}
+\label{fig:compromis}
+\end{figure}
+
+La figure~\ref{fig:compromis} sépare les deux notions de taille. En unités lues, faisceaux et
+méta-chemins dominent largement dans la zone lisible. En arêtes, les stratégies se rangent
+grossièrement le long d'une même tendance : la fidélité s'achète en arêtes, et l'agrégation est ce
+qui permet de présenter beaucoup d'arêtes en peu de mots. Le compromis du sujet -- fidélité contre
+simplicité -- se résout donc moins en choisissant $k$ qu'en choisissant le \emph{niveau
+d'agrégation}.
+
+\subsection{Stratégies guidées par le modèle et coût}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{cout_vs_fidelite}
+\caption{Nécessité obtenue en fonction du coût de calcul de l'explication.}
+\label{fig:cout}
+\end{figure}
+
+Interroger le modèle améliore le choix des arêtes, sans changer l'ordre de grandeur. À trois
+arêtes, l'occlusion atteint \NecOcclusionTroisTransparent{} de nécessité pour le modèle transparent
+et \NecOcclusionTroisFastrp{} pour la boîte noire, contre \NecVoisinsTroisTransparent{} et
+\NecVoisinsTroisFastrp{} pour trois voisins choisis par la structure seule -- un gain sensible
+dans le second cas seulement -- pour \OcclusionAppelsFastrp{} appels au modèle
+(\OcclusionSecondesFastrp{}~s par prédiction pour la boîte noire, qui recalcule ses plongements à
+chaque appel). Le
+contrefactuel glouton, autorisé à retirer dix arêtes, ne fait sortir le film du top 10 que dans
+\CfBasculeTransparent{} (transparent) et \CfBasculeFastrp{} (boîte noire) des cas, au prix de
+\CfAppelsTransparent{} et \CfAppelsFastrp{} appels (\CfSecondesTransparent{} et
+\CfSecondesFastrp{}~s). Les stratégies structurelles coûtent moins d'une milliseconde une fois les
+chemins énumérés (figure~\ref{fig:cout}). Dans un graphe redondant, les stratégies testées ne
+trouvent donc un petit ensemble d'arêtes décisif que dans une minorité de cas, même en
+interrogeant le modèle. Ce n'est pas la preuve qu'il n'en existe pas ailleurs : la recherche est
+gloutonne et limitée à trente arêtes candidates.
+
+\subsection{Fidélité robuste : la suffisance des chemins est en partie un artefact}
+
+\input{tables/robuste}
+
+Pourquoi trois chemins sur plus d'un millier « suffisent »-ils au modèle transparent ? Parce que le
+graphe $(\G \setminus \C) \cup \Sx$ est très particulier : l'utilisateur n'y a presque plus que
+trois films aimés, et le score, normalisé par $d(u)$, concentre tout son poids sur eux. La mesure
+classique répond à la question « si l'utilisateur n'avait aimé que ces films, le film serait-il
+recommandé ? », pas à la question « ces chemins sont-ils ceux qui comptent ? ».
+
+La fidélité robuste (tableau~\ref{tab:robuste}, figure~\ref{fig:robuste}) le confirme. Avec la
+définition classique, les trois meilleurs chemins semblent bien plus suffisants que trois chemins
+au hasard ($\fidm$ de \FidMoinsTopTransparent{} contre \FidMoinsAleaTransparent{}). Quand on
+conserve aussi 90~\% des autres arêtes, comme le recommandent \citet{zheng2024robustfidelity},
+l'écart se réduit fortement (\RfidMoinsTopTransparent{} contre \RfidMoinsAleaTransparent{}) : dans
+un graphe proche de ceux que le modèle a vus, presque tout est resté, et le choix des trois
+chemins que l'on est sûr de conserver compte peu. En nécessité robuste, les meilleurs chemins
+restent au-dessus du hasard (\RfidPlusTopTransparent{} contre \RfidPlusAleaTransparent{}), mais à
+un niveau très bas. Pour la boîte noire, top-$k$ et hasard sont indiscernables avec les deux
+définitions.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{fidelite_robuste}
+\caption{Fidélité classique et fidélité robuste (explications de trois unités, un méta-chemin).}
+\label{fig:robuste}
+\end{figure}
+
+La leçon de méthode est que $\fidm$ seul ne permet pas de conclure qu'une explication courte est
+bonne ; il faut la référence aléatoire, la version robuste, et la nécessité.
+
+\subsection{Stabilité}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{stabilite}
+\caption{Stabilité des explications de trois unités quand on retire au hasard une fraction des
+arêtes du graphe.}
+\label{fig:stabilite}
+\end{figure}
+
+Les explications structurelles sont stables : après retrait de 1~\% des arêtes du graphe, l'indice
+de Jaccard des trois meilleurs chemins est de \StabUnTopTroisTransparent{}, et de
+\StabCinqTopTroisTransparent{} après 5~\% (figure~\ref{fig:stabilite}). L'essentiel de la baisse
+est mécanique : à 5~\%, une au moins des arêtes de l'explication (neuf au plus) est supprimée
+environ une fois sur trois.
+Les méta-chemins sont presque invariants (\StabCinqMetaUnTransparent{}) et la référence aléatoire
+ne se reproduit pas (\StabCinqAleaTroisTransparent{}). Les stratégies structurelles ne dépendant
+pas du modèle, les trois panneaux sont presque identiques : la stabilité distingue ici les unités,
+pas les prédicteurs. Stabilité et fidélité sont deux qualités indépendantes -- les trois meilleurs
+chemins d'une boîte noire sont stables alors que leur classement n'est que faiblement lié à ce
+qu'elle calcule.
+
+\subsection{Pourquoi le classement structurel échoue pour la boîte noire}
+\label{sec:importance}
+
+\input{tables/importance}
+
+Nous mesurons l'importance réelle de chaque chemin pour chaque modèle -- la baisse du score quand
+on retire son arête médiane -- et la comparons aux poids structurels qui servent à classer les
+chemins (tableau~\ref{tab:importance}). Pour le modèle transparent, le poids pénalisant les hubs
+retrouve l'essentiel de l'ordre réel (corrélation de Spearman \SpearmanTransparent{},
+\PrecDixTransparent{} des dix chemins les plus importants retrouvés). La corrélation n'est pas
+parfaite, parce que ce poids ignore le coefficient propre à chaque méta-chemin et que retirer une
+arête modifie les degrés, donc le poids des chemins voisins. Pour la boîte noire, la
+corrélation est de \SpearmanFastrp{} et la précision de \PrecDixFastrp{}, contre
+\PrecDixHasardFastrp{} pour un tirage au hasard : le lien existe, mais il est faible. Parmi les
+autres critères essayés, $1/d(m_1)$ -- préférer les films aimés les moins connus -- est celui qui
+retrouve le mieux les chemins les plus importants (\PrecDixInvDegFilmFastrp{}), sans que la
+corrélation d'ensemble s'améliore (\SpearmanInvDegFilmFastrp{}).
+
+\input{tables/portee}
+
+\paragraph{L'écart de portée ne suffit pas à expliquer l'échec.} Le graphe est biparti entre les
+films et les autres nœuds : seules des marches de longueur impaire relient un utilisateur à un
+film. La boîte noire retenue combine les itérations 2 et 3 de FastRP, si bien que le produit de ses
+plongements reflète, en première approximation, les marches de longueur \MarchesBoiteNoire{} entre
+$u$ et $m$, alors que nous expliquons par des chemins de longueur 3. On pourrait croire que là est
+la cause. Le tableau~\ref{tab:portee} ne va pas dans ce sens : réentraînée avec les itérations 1
+et 2, dont le produit reflète au même degré d'approximation les marches de longueur 3, la boîte
+noire donne aux trois meilleurs chemins une nécessité de \NecTopPorteeDeux{}, contre
+\NecAleaPorteeDeux{} pour trois chemins au hasard, et la corrélation entre poids et importance
+reste comprise entre \SpearmanPorteeMin{} et \SpearmanPorteeMax{} pour toutes les portées.
+
+\paragraph{Trois explications plausibles,} que nous n'avons pas départagées. (i) FastRP normalise
+le vecteur de chaque nœud à chaque itération : retirer un chemin parmi des centaines ne modifie
+presque pas sa direction, et l'effet d'un chemin n'est pas additif. (ii) FastRP ne pondère pas
+les chemins comme le fait le poids $1/(d(m_1)\,d(x))$ : chaque itération fait la moyenne des
+voisins d'un nœud, ce qui pénalise un seul degré à la fois, et la mise à l'échelle initiale des
+vecteurs par $d^{\gamma}$ compense en partie cette pénalité.
+(iii) La projection aléatoire en dimension 128 peut ajouter un bruit du même ordre que l'effet
+d'un chemin isolé. Dans tous les cas, ce poids décrit le calcul du modèle transparent, pas celui
+de FastRP : \textbf{pour les deux modèles étudiés, l'heuristique structurelle n'est fidèle qu'à
+celui qui calcule comme elle}.
+
+\subsection{Robustesse aux tirages aléatoires}
+\label{sec:graines}
+
+Les deux prédicteurs dépendent de tirages : les exemples négatifs d'apprentissage et, pour FastRP,
+la projection aléatoire initiale. Nous les avons réappris avec \GrainesNb{} graines, puis nous
+avons refait l'expérience sur les mêmes utilisateurs de test (tableau~\ref{tab:graines} en
+annexe).
+
+Le modèle transparent est stable : ses coefficients bougent un peu (celui des chemins par
+réalisateur varie de \GrainesBetaRealisateurMinTransparent{} à
+\GrainesBetaRealisateurMaxTransparent{}), mais \GrainesCommunesMinTransparent{} au moins des
+prédictions expliquées restent les mêmes. La boîte noire l'est beaucoup moins. D'une projection à
+l'autre, sa qualité change peu (AUC de \GrainesAucMinFastrp{} à \GrainesAucMaxFastrp{}), mais
+seules \GrainesCommunesMinFastrp{} à \GrainesCommunesMaxFastrp{} de ses trois premières
+recommandations sont celles de l'étude principale : ce qu'il y a à expliquer dépend lui-même d'un
+tirage.
+
+Les constats, eux, ne changent pas. Pour la boîte noire, la nécessité des trois meilleurs chemins
+reste comprise entre \GrainesNecTopMinFastrp{} et \GrainesNecTopMaxFastrp{}, comme celle de trois
+chemins au hasard (\GrainesNecAleaMinFastrp{} à \GrainesNecAleaMaxFastrp{}). Pour le modèle
+transparent, elle varie de \GrainesNecTopMinTransparent{} à \GrainesNecTopMaxTransparent{} : elle
+est la plus basse pour la graine qui donne le plus petit coefficient aux chemins par réalisateur,
+la plus haute pour celle qui donne le plus grand. Trois faisceaux font basculer la décision dans
+\GrainesBasculeFaisceauxMinTransparent{} à \GrainesBasculeFaisceauxMaxTransparent{} des cas
+(transparent) et \GrainesBasculeFaisceauxMinFastrp{} à \GrainesBasculeFaisceauxMaxFastrp{} (boîte
+noire). La mesure la plus sensible au tirage est le maintien de la décision par trois faisceaux
+pour la boîte noire (\GrainesMaintienFaisceauxMinFastrp{} à \GrainesMaintienFaisceauxMaxFastrp{}).
+
+\subsection{La redondance, au sein même de MovieLens}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{redondance_movielens}
+\caption{Nécessité et suffisance selon le nombre effectif de chemins de la prédiction (MovieLens,
+test). Les effectifs de chaque tranche sont indiqués sous le titre.}
+\label{fig:redondance}
+\end{figure}
+
+Toutes les prédictions ne sont pas également redondantes (figure~\ref{fig:redondance}). Pour les
+\NbInstNeffTresFaibleTransparent{} prédictions du modèle transparent ayant moins de 30 chemins
+effectifs, les trois meilleurs chemins font perdre \NecTopNeffTresFaibleTransparent{} de l'effet :
+ils \emph{sont} l'explication. Dès la tranche suivante la nécessité tombe à
+\NecTopNeffFaibleTransparent{}, puis à \NecTopNeffTresFortTransparent{} au-delà de mille chemins
+effectifs ; la corrélation entre $\log \Neff$ et la nécessité est de \CorrNeffNecTransparent{}. Une
+pente de même sens existe pour la boîte noire, à un niveau bien plus bas
+(\NecTopNeffTresFaibleFastrp{} en deçà de 30 chemins effectifs ; corrélation
+\CorrNeffNecFastrp{}). La nécessité des faisceaux varie beaucoup moins avec la redondance. La
+section suivante vérifie, sur des graphes dont on contrôle la structure, que cette association
+entre $\Neff$ et la nécessité se retrouve quand on fait varier la structure elle-même.

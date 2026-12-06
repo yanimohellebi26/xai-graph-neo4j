@@ -1,0 +1,5 @@
+model,spearman_rw,prec10_rw,spearman_aa,prec10_aa,spearman_inv_deg_film_aime,prec10_inv_deg_film_aime,spearman_inv_deg_intermediaire,prec10_inv_deg_intermediaire,spearman_deg_film_aime,prec10_deg_film_aime,spearman_deg_intermediaire,prec10_deg_intermediaire,prec10_hasard
+"portee 2 (poids 1,1)",0.1033,0.1,0.0777,0.2,-0.0503,0.25,0.0987,0.1,0.0503,0.0,-0.0987,0.0,0.029
+"portee 3 (poids 0,1,1)",0.1317,0.1,0.1267,0.2,0.0593,0.3,0.1015,0.1,-0.0593,0.0,-0.1015,0.0,0.0287
+"portee 3 (poids 1,1,1)",0.1291,0.2,0.1324,0.2,0.0308,0.3,0.0946,0.1,-0.0308,0.0,-0.0946,0.0,0.0285
+"portee 4 (poids 1,1,1,1)",0.1202,0.1,0.1066,0.1,0.0136,0.3,0.1168,0.0,-0.0136,0.0,-0.1168,0.0,0.0266

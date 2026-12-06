@@ -1,0 +1,21 @@
+.venv/
+.env
+__pycache__/
+*.pyc
+.pytest_cache/
+.ipynb_checkpoints/
+data/cache/
+*.aux
+*.log
+*.out
+*.toc
+*.bbl
+*.blg
+*.fls
+*.fdb_latexmk
+*.synctex.gz
+# not published: data (MovieLens terms), course subject, drafts, follow-up project (separate repo)
+data/*.dump
+5.xaiGraph.pdf
+*.docx
+whypath/

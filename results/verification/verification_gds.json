@@ -1,0 +1,26 @@
+{
+  "fastrp": {
+    "utilisateurs_train": 60,
+    "utilisateurs_test": 40,
+    "paires_test": 2515,
+    "secondes_par_instantane_gds": 0.15417154900031163,
+    "correlation_cosinus_python_gds": 0.8903425055754635,
+    "auc_test_python": 0.8002892189605902,
+    "auc_test_gds": 0.7867353532878277,
+    "pipeline_gds_aucpr_validation": 0.8123473508500344,
+    "pipeline_gds_aucpr_test": 0.7997449938959225,
+    "pipeline_gds_ms": 502
+  },
+  "fastrp_het": {
+    "utilisateurs_train": 60,
+    "utilisateurs_test": 40,
+    "paires_test": 2515,
+    "secondes_par_instantane_gds": 0.27772559700053534,
+    "correlation_cosinus_python_gds": 0.8642964632921366,
+    "auc_test_python": 0.8113525605808489,
+    "auc_test_gds": 0.8104296685098159,
+    "pipeline_gds_aucpr_validation": 0.8123473508500344,
+    "pipeline_gds_aucpr_test": 0.7997449938959225,
+    "pipeline_gds_ms": 268
+  }
+}

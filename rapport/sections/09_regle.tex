@@ -1,0 +1,227 @@
+\section{Peut-on guider automatiquement la construction d'une explication ? (étape 8)}
+\label{sec:regle}
+
+Les sections précédentes montrent qu'aucune taille fixe ne convient : trois chemins expliquent une
+prédiction peu redondante et presque rien d'une prédiction redondante. Une règle doit donc choisir,
+\emph{pour chaque prédiction}, le niveau d'agrégation de l'explication.
+
+\subsection{La règle}
+
+\paragraph{Une échelle d'explications.} Pour une prédiction $(u, m)$, les explications candidates
+sont rangées de la plus fine à la plus agrégée :
+\[
+\underbrace{1, 2, 3, 5, 7 \text{ chemins}}_{\text{les meilleurs chemins}} \;\prec\;
+\underbrace{1, 2, 3, 5, 7 \text{ faisceaux}}_{\text{les films aimés les plus liés à } m} \;\prec\;
+\underbrace{1, 2, 3 \text{ méta-chemins}}_{\text{les familles de chemins}} .
+\]
+Toutes respectent la borne de lisibilité de sept unités. La règle parcourt l'échelle et s'arrête à
+la \textbf{première explication réussie}, c'est-à-dire à la fois nécessaire et suffisante. Si
+aucune ne l'est, elle se replie sur le dernier échelon : le résumé par méta-chemins le plus complet
+de l'échelle (trois familles au plus), signalé comme un repli.
+
+\paragraph{Deux lectures de « nécessaire et suffisante ».}
+\begin{itemize}
+  \item \textbf{Critère décisionnel} : sans l'explication, le film quitte les dix premières
+  recommandations ; avec elle seule, il y reste. C'est le critère le plus naturel pour un
+  utilisateur, et celui des explications contrefactuelles.
+  \item \textbf{Critère en parts} : l'explication porte au moins une part $\tau$ de l'effet des
+  chemins, en nécessité comme en suffisance ($\nec \geq \tau$ et $\suf \geq \tau$, avec
+  $\tau = 0{,}5$).
+\end{itemize}
+Aucun des deux critères n'implique l'autre. Tout dépend de la marge qui sépare le film du onzième
+rang, rapportée à l'effet total des chemins : si elle est faible, retirer une petite part de
+l'effet suffit à faire basculer la décision ; si elle est forte, une explication qui porte la
+moitié de l'effet peut laisser la décision inchangée.
+
+\paragraph{Trois façons de parcourir l'échelle.}
+\begin{description}[leftmargin=1.2em,style=nextline]
+  \item[Guidée par le modèle] chaque candidate est vérifiée par deux interventions (retrait,
+  conservation seule), dans l'ordre, jusqu'au premier succès. Coût : deux appels au modèle par
+  candidate essayée, plus un pour l'effet total des chemins.
+  \item[Guidée par la structure] aucun appel au modèle : on retient la première candidate dont les
+  chemins couvrent une part $\tau_c$ du poids total des chemins. Le seuil $\tau_c$ est le plus petit
+  de ceux dont la réussite, mesurée sur les utilisateurs de validation, est à moins d'un point de la
+  meilleure.
+  \item[Hybride] la structure choisit le point de départ, le modèle vérifie. Si la prédiction est
+  redondante ($\Neff \geq n_{\min}$), les chemins isolés ne sont pas essayés et le parcours commence
+  aux faisceaux. Le seuil $n_{\min}$ est la plus petite valeur parmi $\{10, 30, 100, 300\}$ au-delà
+  de laquelle une explication par chemins isolés réussit dans au plus 5~\% des cas de validation.
+\end{description}
+Elles sont comparées à cinq explications de taille fixe et à un oracle, qui retient pour chaque
+prédiction l'explication réussie comptant le moins d'unités. Tous les seuils sont réglés sur les
+utilisateurs de validation et les résultats mesurés sur les utilisateurs de test. Chaque
+explication de l'échelle ayant déjà été évaluée par intervention à la section~\ref{sec:movielens},
+appliquer une règle revient à parcourir ces mesures dans l'ordre de l'échelle ; le nombre d'appels
+au modèle rapporté est celui que demande ce parcours. La section~\ref{sec:regle-neo4j} exécute
+réellement la règle, pas à pas, dans Neo4j.
+
+\begin{lstlisting}[language={},caption={La règle hybride.},label={lst:regle}]
+entrée : prédiction (u, m), prédicteur f, seuil n_min
+N_eff <- requête Cypher "redondance"(u, m)                      // structure, aucun appel à f
+échelle <- [chemins 1..7] si N_eff < n_min, puis [faisceaux 1..7], puis [méta-chemins 1..3]
+pour chaque explication S de l'échelle :
+    si m reste recommandé sur G \ S :           continuer       // S n'est pas nécessaire
+    si m reste recommandé sur (G \ C) U S :     renvoyer S      // S est aussi suffisante
+renvoyer les 3 méta-chemins, comme repli                        // dernier échelon de l'échelle
+\end{lstlisting}
+
+\subsection{Résultats sur MovieLens}
+
+\input{tables/regles_decision}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{regles_adaptatives_decision}
+\caption{Critère décisionnel : part des prédictions de test dont l'explication est nécessaire,
+suffisante et lisible (haut), et nombre moyen d'unités présentées (bas).}
+\label{fig:regles}
+\end{figure}
+
+\paragraph{Les tailles fixes échouent ou disent tout.} Avec le critère décisionnel
+(tableau~\ref{tab:regles-decision}, figure~\ref{fig:regles}), « trois chemins » ne réussit que dans
+\RegleReussiteTroisCheminsDecisionTransparent{} des cas pour le modèle transparent et
+\RegleReussiteTroisCheminsDecisionFastrp{} pour la boîte noire ; passer à sept chemins n'y change
+presque rien (\RegleReussiteSeptCheminsDecisionTransparent{} et
+\RegleReussiteSeptCheminsDecisionFastrp{}). Trois voisins ne réussissent jamais, puisqu'ils ne sont
+pas suffisants. Trois faisceaux réussissent dans \RegleReussiteTroisFaisceauxDecisionTransparent{}
+et \RegleReussiteTroisFaisceauxDecisionFastrp{} des cas. Un méta-chemin réussit presque toujours
+(\RegleReussiteUnMetaDecisionTransparent{} et \RegleReussiteUnMetaDecisionFastrp{}), mais avec
+\RegleAretesUnMetaDecisionTransparent{} et \RegleAretesUnMetaDecisionFastrp{} arêtes : il ne
+sélectionne rien.
+
+\paragraph{La règle guidée par le modèle trouve des explications bien plus petites.} Elle réussit
+dans \RegleReussiteAdaptModeleDecisionTransparent{} des cas pour les trois prédicteurs, avec
+\RegleUnitesAdaptModeleDecisionTransparent{} à \RegleUnitesAdaptModeleDecisionFastrpHet{} unités en
+moyenne et \RegleAretesAdaptModeleDecisionTransparent{} arêtes (transparent) ou
+\RegleAretesAdaptModeleDecisionFastrp{} (boîte noire), soit \RegleRatioMetaMin{} à
+\RegleRatioMetaMax{} fois moins qu'un méta-chemin selon le modèle. Elle retient des faisceaux dans
+\ReglePartFaisceauxAdaptModeleDecisionTransparent{} et
+\ReglePartFaisceauxAdaptModeleDecisionFastrp{} des cas. Son coût est de
+\RegleAppelsAdaptModeleDecisionTransparent{} et \RegleAppelsAdaptModeleDecisionFastrp{} appels au
+modèle par prédiction.
+
+\paragraph{La règle hybride fait aussi bien pour moins de la moitié du coût.} En sautant les
+chemins isolés quand $\Neff \geq n_{\min}$ ($n_{\min} = \SeuilRedondanceDecisionTransparent$ pour
+le modèle transparent, $\SeuilRedondanceDecisionFastrp$ pour la boîte noire), elle obtient la même
+réussite et des explications de même taille (\RegleAretesAdaptHybrideDecisionTransparent{} et
+\RegleAretesAdaptHybrideDecisionFastrp{} arêtes) avec \RegleAppelsAdaptHybrideDecisionTransparent{}
+et \RegleAppelsAdaptHybrideDecisionFastrp{} appels en moyenne. La structure seule suffit donc à
+décider \emph{où commencer} ; il faut le modèle pour décider \emph{où s'arrêter}.
+
+\paragraph{La règle sans appel au modèle se réfugie dans le résumé.} La règle guidée par la
+structure atteint \RegleReussiteAdaptStructureDecisionTransparent{} et
+\RegleReussiteAdaptStructureDecisionFastrp{} de réussite, mais en retenant un méta-chemin dans
+\ReglePartMetaAdaptStructureDecisionTransparent{} et \ReglePartMetaAdaptStructureDecisionFastrp{}
+des cas : ses explications comptent \RegleAretesAdaptStructureDecisionTransparent{} et
+\RegleAretesAdaptStructureDecisionFastrp{} arêtes. La figure~\ref{fig:seuil} montre pourquoi : la
+part du poids des chemins couverte par une explication n'annonce son effet sur la décision que de
+façon prudente. Avec un seuil de couverture de 20~\%, la règle réussit dans
+\RegleSeuilVingtReussiteTransparent{} des cas pour le modèle transparent et
+\RegleSeuilVingtReussiteFastrp{} pour la boîte noire, dont le calcul ne suit pas ces poids ; pour
+approcher la réussite des règles vérifiées par le modèle, il faut monter le seuil
+(\SeuilCouvertureDecisionTransparent{} et \SeuilCouvertureDecisionFastrp{} après réglage), et
+l'explication retenue est alors le plus souvent un méta-chemin. Un seuil réglé en validation se
+transpose bien au test (courbes pointillées et pleines).
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{regle_seuil_couverture_decision}
+\caption{Règle guidée par la structure : réussite (critère décisionnel) et taille des explications
+selon le seuil de couverture $\tau_c$.}
+\label{fig:seuil}
+\end{figure}
+
+\subsection{Le niveau retenu suit la redondance}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.9\textwidth]{regle_niveaux_neff_decision}
+\caption{Unité retenue par la règle guidée par le modèle selon la redondance de la prédiction
+(MovieLens, test, critère décisionnel).}
+\label{fig:niveaux-neff}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.9\textwidth]{regle_niveaux_densite_decision}
+\caption{Même analyse sur les graphes synthétiques de la famille « densité ».}
+\label{fig:niveaux-densite}
+\end{figure}
+
+La figure~\ref{fig:niveaux-neff} relie la règle à la redondance étudiée à la
+section~\ref{sec:structure}.
+Pour le modèle transparent, en deçà de 30 chemins effectifs la règle retient toujours des chemins
+isolés (\NiveauCheminsTresFaibleDecisionTransparent{}) ; entre 30 et 100, elle en retient encore
+dans \NiveauCheminsFaibleDecisionTransparent{} des cas ; au-delà, elle retient presque toujours des
+faisceaux, et un
+méta-chemin dans \NiveauMetaTresFortDecisionTransparent{} des cas quand $\Neff$ dépasse 1\,000.
+Pour la boîte noire, des chemins isolés ne sont retenus qu'en deçà de 30 chemins effectifs
+(\NiveauCheminsTresFaibleDecisionFastrp{} des cas) ; partout ailleurs la règle retient surtout des
+faisceaux, et un méta-chemin dans une minorité de cas (\NiveauMetaFaibleDecisionFastrp{} entre 30
+et 100 chemins effectifs, \NiveauMetaFortDecisionFastrp{} entre 300 et 1\,000,
+\NiveauMetaTresFortDecisionFastrp{} au-delà), sans progression régulière. Les graphes synthétiques
+montrent le passage des chemins aux faisceaux quand la densité augmente
+(figure~\ref{fig:niveaux-densite}).
+
+\input{tables/regles_synthetique}
+
+Sur les \NbGraphesSynth{} graphes synthétiques (tableau~\ref{tab:regles-synth}), avec les seuils
+réglés sur MovieLens et sans nouveau réglage -- pour la boîte noire, ceux de sa configuration
+hétérogène, qui est celle utilisée sur ces graphes --, la règle guidée par le modèle et la règle
+hybride réussissent dans \RegleSynthReussiteAdaptHybrideDecisionTransparent{} (transparent) et
+\RegleSynthReussiteAdaptHybrideDecisionFastrp{} (boîte noire) des cas. Pour la boîte noire, la
+règle guidée par le modèle échoue là où l'oracle échoue aussi : pour
+\RegleSynthEchecsOracleDecisionFastrp{} prédictions, aucune explication de l'échelle ne réussit.
+\RegleSynthPhraseHybride{}
+La règle guidée par la structure se transpose un peu moins bien
+(\RegleSynthReussiteAdaptStructureDecisionTransparent{} et
+\RegleSynthReussiteAdaptStructureDecisionFastrp{}) : un seuil de couverture dépend du graphe sur
+lequel il a été réglé.
+
+\subsection{Avec le critère en parts}
+
+\input{tables/regles_tau50}
+
+Le critère en parts (tableau~\ref{tab:regles-parts}) ne change guère le classement des règles, mais
+il déplace le niveau retenu. Pour la boîte noire, trois faisceaux ne portent la moitié de l'effet
+que dans \RegleReussiteTroisFaisceauxPartsFastrp{} des cas, alors qu'ils font basculer la décision
+dans \BasculeFaisceauxTroisFastrp{} des cas : \PartBasculesSousMoitieFaisceauxFastrp{} de ces
+bascules sont obtenues en retirant moins de la moitié de l'effet (part médiane
+\MedianeNecBasculesFaisceauxFastrp{}), ce qui indique que la marge séparant une recommandation de
+tête du onzième rang est faible devant l'effet total des chemins. La règle guidée par le modèle
+retient alors un méta-chemin dans \ReglePartMetaAdaptModelePartsFastrp{} des cas, et ses
+explications sont plus grandes (\RegleAretesAdaptModelePartsFastrp{} arêtes). L'écart existe aussi
+dans l'autre sens : pour le modèle transparent, les trois meilleurs chemins restaurent plus de la
+moitié de l'effet dans \PartSufMoitieTopTransparent{} des cas mais ne maintiennent le film dans le
+top 10 que dans \MaintienTopTroisTransparent{} des cas. Avec un seuil plus strict, $\tau = 0{,}8$,
+la règle hybride réussit encore dans \RegleReussiteAdaptHybridePartsHautTransparent{} et
+\RegleReussiteAdaptHybridePartsHautFastrp{} des cas, contre
+\RegleReussiteTroisFaisceauxPartsHautTransparent{} et
+\RegleReussiteTroisFaisceauxPartsHautFastrp{} pour trois faisceaux. Le choix du critère est donc
+une décision de conception : expliquer \emph{la décision} et rendre compte \emph{du score} sont
+deux objectifs différents, et aucun n'est systématiquement le plus exigeant.
+
+\subsection{La règle vérifiée dans Neo4j}
+\label{sec:regle-neo4j}
+
+Pour le modèle transparent, les vérifications de la règle sont faites dans la base. $\Neff$ vient
+de la requête \texttt{redondance} ; chaque explication candidate est vérifiée par deux
+transactions annulées, qui retirent des relations puis relancent la requête de recommandation --
+c'est donc Neo4j qui évalue le modèle sur le graphe modifié ; le contenu des phrases (films,
+intermédiaires, nombres de chemins) vient des requêtes d'explication. Le programme Python qui
+conduit la règle (méthode \texttt{adaptive\_explanation} du module \texttt{cypher\_xai}, lancée par
+le script \texttt{08\_regle\_neo4j.py}) construit les candidates à partir du graphe exporté,
+parcourt l'échelle et met en forme les phrases des chemins et des faisceaux ; celles des
+méta-chemins sont écrites par la requête.
+
+\input{tables/regle_neo4j}
+
+Sur \RegleNeoNb{} prédictions couvrant toute la gamme de redondance
+(tableau~\ref{tab:regle-neo4j}), la règle réussit dans \RegleNeoReussite{} des cas et retient la
+même explication que la règle vérifiée en mémoire dans \RegleNeoIdentique{} des cas : les
+interventions faites dans Neo4j et celles faites sur l'export conduisent aux mêmes décisions. Une
+explication est obtenue en \RegleNeoSecondesMed{}~s en médiane (\RegleNeoSecondesMax{}~s au plus),
+pour \RegleNeoTestsMoy{} candidates vérifiées en moyenne ; la base est inchangée à la fin.
+Exemples de phrases produites :
+
+\input{tables/regle_neo4j_phrases}

@@ -1,0 +1,40 @@
+{
+  "ponderation_chemins": "rw",
+  "fastrp": {
+    "dim": 128,
+    "iter_weights": [
+      0.0,
+      1.0,
+      1.0
+    ],
+    "norm_strength": 0.5,
+    "type_weights": [
+      1.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "self_influence": 0.0,
+    "degree_feats": true,
+    "C": 10.0
+  },
+  "fastrp_het": {
+    "dim": 128,
+    "iter_weights": [
+      0.0,
+      1.0,
+      1.0
+    ],
+    "norm_strength": 0.5,
+    "type_weights": [
+      1.0,
+      0.25,
+      0.25,
+      0.25
+    ],
+    "self_influence": 0.0,
+    "degree_feats": true,
+    "C": 10.0
+  },
+  "secondes": 504.9
+}

@@ -1,0 +1,70 @@
+\section{Introduction}
+
+Un système de recommandation qui annonce « ce film devrait vous plaire » produit une prédiction ;
+il ne dit pas pourquoi. Lorsque les données sont un graphe -- des utilisateurs, des films, des
+genres, des personnes, reliés par des relations typées et datées -- la structure elle-même semble
+fournir la réponse : un film aimé en commun, un réalisateur partagé, un chemin qui relie
+l'utilisateur au film. La question posée par le sujet est de savoir si cette intuition tient :
+\emph{peut-on utiliser la structure d'un graphe pour produire une explication compréhensible et
+fidèle d'une prédiction ?}
+
+La difficulté est double. Une explication doit être \textbf{fidèle}, c'est-à-dire réellement liée
+à ce que la méthode de prédiction a calculé, et elle doit rester assez \textbf{simple} pour être
+lue. Ces deux exigences tirent en sens opposés, et leur point d'équilibre dépend de la structure
+du graphe : là où un seul chemin relie deux entités, le montrer explique tout ; là où des
+centaines de chemins équivalents existent, en montrer trois n'explique presque rien.
+
+\paragraph{Démarche.} Nous suivons les huit étapes du sujet sur un cas concret.
+\begin{enumerate}
+  \item \textbf{Prédiction} (sections~\ref{sec:donnees} et~\ref{sec:prediction}) : prédire qu'un
+  utilisateur aimera un film, sur le jeu MovieLens enrichi distribué par Neo4j, avec un protocole
+  qui garantit qu'aucune information future n'est utilisée.
+  \item \textbf{Property Graph} (section~\ref{sec:donnees}) : modélisation dans Neo4j, contraintes,
+  index, et définition de l'\emph{instantané} $\G(t)$, le graphe tel qu'il était connu à l'instant
+  de la prédiction.
+  \item \textbf{Deux prédicteurs} (section~\ref{sec:prediction}) : un modèle \emph{transparent}
+  (score de chemins, entièrement calculable en Cypher) et une \emph{boîte noire} (plongements
+  FastRP et régression logistique, comme dans la bibliothèque Graph Data Science).
+  \item \textbf{Sept stratégies d'explication} (section~\ref{sec:explication}) : voisins immédiats,
+  chemins, faisceaux de chemins, méta-chemins, occlusion, contrefactuel glouton, et une référence
+  aléatoire.
+  \item \textbf{Critères de qualité} (section~\ref{sec:qualite}) : nécessité et suffisance
+  mesurées par intervention sur le graphe, versions robustes au décalage de distribution,
+  stabilité, taille, lisibilité, coût.
+  \item \textbf{Expérimentation} sur MovieLens (section~\ref{sec:movielens}).
+  \item \textbf{Variation de la structure} : \NbGraphesSynth{} graphes synthétiques et des
+  variantes de MovieLens (section~\ref{sec:structure}).
+  \item \textbf{Règle de construction automatique} de l'explication (section~\ref{sec:regle}),
+  confrontée à des tailles fixes et vérifiée dans Neo4j.
+\end{enumerate}
+
+\paragraph{Principaux résultats.}
+\begin{itemize}
+  \item La qualité d'une explication par chemins dépend d'abord de la
+  \textbf{redondance}, mesurée par le nombre effectif de chemins $\Neff$ entre l'utilisateur et le
+  film. Sur MovieLens, une prédiction repose en médiane sur \NeffMedTransparent{} chemins effectifs :
+  conservés seuls, les trois meilleurs chemins \emph{restaurent l'essentiel du score} du modèle
+  transparent (\SufTopTroisTransparent{} de l'effet en moyenne), mais ils ne sont \emph{pas
+  nécessaires} : les retirer n'en fait perdre que \NecTopTroisTransparent{}.
+  \item Pour la boîte noire, nous ne mesurons \textbf{aucun avantage} du classement des chemins
+  par un poids pénalisant les hubs \textbf{sur un tirage aléatoire} : l'information structurelle
+  utile dépend du modèle, pas seulement du graphe.
+  \item Une explication à la fois nécessaire et suffisante existe presque toujours, à condition de
+  \textbf{changer d'unité} : un faisceau de chemins autour d'un film aimé, ou un méta-chemin
+  (« \NbUtilisateursExemple{} utilisateurs ayant aimé \NbFilmsExemple{} de vos films ont aussi aimé
+  celui-ci »), plutôt qu'une liste de chemins.
+  \item La mesure classique de suffisance est \textbf{biaisée} par le décalage de distribution :
+  sa version robuste efface l'essentiel de l'avantage apparent des meilleurs chemins.
+  \item « Trois chemins » ne donne une explication à la fois nécessaire et suffisante pour la
+  décision que dans \RegleReussiteTroisCheminsDecisionTransparent{} des cas (modèle transparent) et
+  \RegleReussiteTroisCheminsDecisionFastrp{} (boîte noire). Une \textbf{règle adaptative}, qui
+  choisit le niveau d'agrégation d'après la redondance puis vérifie auprès du modèle, y parvient
+  dans \RegleReussiteAdaptHybrideDecisionTransparent{} des cas
+  (\RegleReussiteAdaptHybrideDecisionFastrp{} pour la boîte noire), avec
+  \RegleUnitesAdaptHybrideDecisionTransparent{} et \RegleUnitesAdaptHybrideDecisionFastrp{} unités
+  en moyenne et des explications \RegleRatioMetaHybrideMin{} à \RegleRatioMetaHybrideMax{} fois
+  plus petites qu'un méta-chemin.
+\end{itemize}
+
+Tout le code, les requêtes Cypher, les résultats bruts et un notebook exécutable sur Google Colab
+accompagnent ce rapport (annexe~\ref{sec:reproduction}).

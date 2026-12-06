@@ -1,0 +1,138 @@
+\section{Problème de prédiction et Property Graph}
+\label{sec:donnees}
+
+\subsection{Données et tâche (étape 1)}
+
+\paragraph{Jeu de données.} Nous utilisons le jeu « Recommendations » distribué par Neo4j
+\citep{neo4jrecommendations} : les notes de MovieLens \citep{harper2015movielens} enrichies des
+acteurs et réalisateurs issus de TMDB. Il est chargé dans Neo4j~5.26 (édition Community) avec la
+bibliothèque Graph Data Science~2.13. Le tableau~\ref{tab:volumes} en donne le contenu.
+
+\input{tables/volumes}
+
+\paragraph{Variable à prédire.} Pour un utilisateur $u$ et un film $m$ qu'il n'a pas encore noté :
+$u$ donnera-t-il à $m$ une note d'au moins 4 ? C'est une \textbf{prédiction de lien}
+\texttt{(u)-[:LIKES]->(m)}. Une prédiction \emph{positive}, celle que l'on explique ensuite, est la
+présence de $m$ parmi les dix films les mieux classés pour $u$.
+
+\paragraph{Pourquoi une coupe temporelle unique ne convient pas.} Le sujet demande de n'utiliser
+que l'information connue au moment de la prédiction. La solution habituelle -- apprendre sur les
+relations antérieures à une date $t$, tester sur les suivantes -- échoue sur ces données :
+\NbUtilisateursUnJour{} des \NbUtilisateurs{} utilisateurs ont saisi toutes leurs notes en moins
+d'une journée (durée médiane d'activité : \DureeMedianeMinutes{} minutes). Avec une coupe à 80~\%
+des notes, \NbActifsApresCoupe{} utilisateurs sont actifs après la coupe mais seulement
+\textbf{\NbTestablesNaif} ont aussi un historique d'au moins cinq films aimés avant elle : presque
+tous les utilisateurs « futurs » sont inconnus. Ces chiffres sont produits par les requêtes
+\texttt{duree\_activite} et \texttt{split\_global\_naif} du fichier
+\texttt{cypher/03\_statistiques.cypher}.
+
+\paragraph{Protocole retenu : un instant de prédiction par utilisateur.}
+Chaque utilisateur $u$ reçoit un instant de prédiction $t_u$, placé après 80~\% de ses notes
+classées par date. Ses notes antérieures forment son \emph{historique} (connu), les suivantes ses
+\emph{cibles} (à prédire). La prédiction pour $u$ est calculée sur l'\textbf{instantané} $\G(t_u)$,
+qui ne contient que ce qui existait avant $t_u$, pour \emph{tous} les utilisateurs :
+\begin{align*}
+\G(t) \;=\;\; & \{\,\text{relations \texttt{LIKES} de date} < t\,\} \\
+ \cup\;\; & \{\,\text{relations de contenu des films entrés dans la base avant } t\,\}.
+\end{align*}
+Les utilisateurs sont ensuite répartis \emph{chronologiquement} selon $t_u$ : les 60~\% les plus
+anciens servent à l'apprentissage, les 20~\% suivants à la validation, les 20~\% les plus récents
+au test (tableau~\ref{tab:split}).
+
+\input{tables/split}
+
+\paragraph{Une fenêtre d'observation par période.} Quelques utilisateurs sont restés actifs pendant
+des années : leurs cibles peuvent être bien postérieures à leur instant de prédiction, et même à
+ceux des utilisateurs de la période suivante. Pour que rien de ce qui est appris ou sélectionné ne
+dépende de la période suivante, les cibles d'un utilisateur d'apprentissage ne sont retenues que
+jusqu'à la coupe apprentissage/validation, celles d'un utilisateur de validation jusqu'à la coupe
+validation/test. Cela écarte \NbCiblesEcarteesTrain{} cibles aimées en apprentissage
+(\PartCiblesEcarteesTrain{}, \NbUtilisateursEcartesTrain{} utilisateurs) et
+\NbCiblesEcarteesValid{} en validation (\PartCiblesEcarteesValid{}, \NbUtilisateursEcartesValid{}
+utilisateurs) ; ces relations restent dans le graphe et sont visibles, comme toutes les autres,
+dans les instantanés postérieurs à leur date. Le protocole offre ainsi trois garanties :
+\begin{enumerate}
+  \item aucune prédiction n'utilise une relation postérieure à son propre instant ;
+  \item les paramètres appris ne dépendent d'aucune relation postérieure à la coupe
+  apprentissage/validation ;
+  \item le choix des hyperparamètres ne dépend d'aucune relation postérieure à la coupe
+  validation/test, donc d'aucune relation contemporaine des prédictions de test.
+\end{enumerate}
+
+Les films candidats pour $u$ sont ceux qui ont reçu au moins un \texttt{LIKES} avant $t_u$ et que
+$u$ n'a pas notés avant $t_u$. Pour l'apprentissage et la mesure de l'AUC, les exemples négatifs
+sont des films candidats que l'utilisateur n'a pas notés dans sa fenêtre d'observation, tirés au
+hasard.
+
+\subsection{Le Property Graph dans Neo4j (étape 2)}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.92\textwidth]{schema_property_graph}
+\caption{Schéma du Property Graph. En bleu, la relation dérivée \texttt{LIKES}, seule relation
+utilisateur--film parcourue par les prédicteurs et les explicateurs.}
+\label{fig:schema}
+\end{figure}
+
+\paragraph{Types, propriétés, identifiants.} La figure~\ref{fig:schema} résume le schéma. Chaque
+type de nœud a un identifiant garanti par une contrainte d'unicité (\texttt{userId},
+\texttt{movieId}, \texttt{name} pour un genre, \texttt{tmdbId} pour une personne), ce qui crée
+aussi l'index de recherche correspondant. Le script \texttt{01\_schema.cypher} ajoute les
+structures utiles aux requêtes temporelles : un index sur la propriété \texttt{timestamp} des
+relations \texttt{RATED}, un autre sur \texttt{ts} des relations \texttt{LIKES}, un troisième sur
+la propriété \texttt{availableFrom} des films.
+
+\paragraph{Ce qui est ajouté au graphe d'origine} (script \texttt{cypher/02\_protocole\_temporel.cypher}) :
+\begin{itemize}
+  \item \texttt{Movie.availableFrom} : date de la première note reçue, c'est-à-dire le moment où
+  le film existe dans la base ;
+  \item \texttt{User.tPred} et \texttt{User.split} : instant de prédiction et période ;
+  \texttt{User.tLabel} : fin de la fenêtre d'observation des cibles (absente en test) ;
+  \item \texttt{RATED.phase} : \texttt{history} (avant \texttt{tPred}), \texttt{target} (dans la
+  fenêtre) ou \texttt{later} (au-delà de la fenêtre), du point de vue de l'auteur ;
+  \item la relation dérivée \texttt{LIKES \{ts, phase\}}, créée pour chaque note $\geq 4$ ;
+  \item un nœud \texttt{:Protocol} qui conserve les paramètres (seuil, fraction, dates de coupe).
+\end{itemize}
+
+\begin{lstlisting}[caption={Instant de prédiction de chaque utilisateur et relation \texttt{LIKES} datée (extrait).}]
+MATCH (u:User)-[r:RATED]->(m:Movie)
+WITH u, r, m ORDER BY r.timestamp, m.movieId
+WITH u, collect(r.timestamp) AS ts
+SET u.nRatings = size(ts),
+    u.tPred = ts[toInteger(floor($histFrac * size(ts)))];
+
+MATCH (u:User)-[r:RATED]->(m:Movie)
+WHERE r.rating >= $likeThreshold
+MERGE (u)-[l:LIKES]->(m)
+SET l.ts = r.timestamp, l.phase = r.phase;
+\end{lstlisting}
+
+\paragraph{Quelle information est disponible au moment de la prédiction ?}
+\begin{itemize}
+  \item \textbf{Disponible} : les relations \texttt{LIKES} de date $< t$ (de tous les utilisateurs)
+  et, pour les films tels que \texttt{availableFrom} $< t$, leurs genres, acteurs et réalisateurs.
+  \item \textbf{Indisponible} : toute note postérieure à $t$ ; les films pas encore entrés dans la
+  base, y compris leur distribution, qui révélerait la filmographie future d'une personne.
+  \item \textbf{Exclu par précaution} : les propriétés \texttt{imdbRating}, \texttt{imdbVotes} et
+  \texttt{revenue} des films. Ce sont des agrégats relevés lors de la constitution du jeu, donc
+  postérieurs à la plupart des notes ; s'en servir reviendrait à utiliser le succès futur du film.
+\end{itemize}
+Chaque requête de prédiction ou d'explication porte les filtres \texttt{l.ts < \$t} et
+\texttt{m.availableFrom < \$t}. Quatre requêtes de contrôle vérifient les invariants (aucune note
+d'historique postérieure à \texttt{tPred}, aucune cible antérieure, aucune cible postérieure à la
+coupe de la période de son auteur, \texttt{LIKES} identique aux notes $\geq 4$) : elles renvoient
+zéro violation.
+
+\paragraph{Une précaution pour le planificateur.} L'index sur \texttt{LIKES.ts} est créé avant les
+relations \texttt{LIKES}. Sur une base neuve, tant que ses statistiques n'ont pas été recalculées
+(une tâche de fond s'en charge après quelques secondes), le planificateur de Neo4j le croit vide et
+choisit de le parcourir en entier dans chaque sous-requête : dans nos essais, la requête
+\texttt{protocole} passait alors d'une fraction de seconde à plus de dix minutes. Le script du
+protocole se termine donc par \texttt{CALL db.prepareForReplanning()}, qui recalcule les
+statistiques des index et vide le cache de plans avant toute autre requête.
+
+\paragraph{Du graphe aux expériences.} Le graphe est exporté une fois vers des tableaux Python
+(un par type de nœud et de relation). Les expériences, qui recalculent des milliers de fois une
+prédiction sur un graphe modifié, s'exécutent en mémoire sur cet export ; le même calcul fait dans
+Neo4j sert de référence (section~\ref{sec:verification}). Dans cet export, une personne à la fois
+actrice et réalisatrice d'un même film n'y est reliée que par une arête, typée \texttt{DIRECTED}.

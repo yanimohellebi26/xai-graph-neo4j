@@ -1,0 +1,25 @@
+\begin{table}[H]
+\centering\small
+\resizebox{\ifdim\width>\linewidth\linewidth\else\width\fi}{!}{%
+\begin{tabular}{lrrr}
+\toprule
+Classement des chemins & Transparent & FastRP & FastRP hétérogène \\
+\midrule
+Prédictions analysées & 33 & 50 & 53 \\
+Chemins par prédiction (médiane) & 73 & 349 & 347 \\
+\midrule
+Poids du chemin $1/(d(m_1)\,d(x))$ : $\rho$ & 0{,}67 & 0{,}13 & 0{,}16 \\
+\quad précision parmi les 10 premiers & 80~\% & 10~\% & 10~\% \\
+Adamic-Adar $1/(\log d(m_1) \log d(x))$ : $\rho$ & 0{,}52 & 0{,}13 & 0{,}21 \\
+\quad précision parmi les 10 premiers & 70~\% & 20~\% & 10~\% \\
+$1/d(m_1)$ : film aimé peu connu : $\rho$ & 0{,}00 & 0{,}06 & 0{,}19 \\
+\quad précision parmi les 10 premiers & 20~\% & 30~\% & 30~\% \\
+$1/d(x)$ : intermédiaire peu connecté : $\rho$ & 0{,}79 & 0{,}10 & 0{,}05 \\
+\quad précision parmi les 10 premiers & 60~\% & 10~\% & 0~\% \\
+\midrule
+Précision parmi les 10 premiers d'un classement au hasard & 14~\% & 3~\% & 3~\% \\
+\bottomrule
+\end{tabular}}
+\caption{Le classement structurel des chemins reflète-t-il leur importance pour le modèle ? Importance d'un chemin : baisse du logit quand on retire son arête médiane. $\rho$ : corrélation de Spearman (médiane sur les prédictions) ; précision : part des dix chemins les plus importants retrouvés parmi les dix premiers du classement. Première recommandation des utilisateurs de test ayant de 10 à 600 chemins.}
+\label{tab:importance}
+\end{table}

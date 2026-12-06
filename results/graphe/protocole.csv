@@ -1,0 +1,4 @@
+split,utilisateurs,evaluables,premierTPred,dernierTPred
+train,402,381,1996-03-30,2006-05-27
+valid,134,117,2006-05-27,2012-06-30
+test,135,133,2012-07-20,2016-10-15

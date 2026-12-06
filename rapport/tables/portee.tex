@@ -1,0 +1,18 @@
+\begin{table}[H]
+\centering\footnotesize
+\resizebox{\ifdim\width>\linewidth\linewidth\else\width\fi}{!}{%
+\begin{tabular}{llrrrrrrrr}
+\toprule
+ & & & & & \multicolumn{2}{c}{Nécessité} & \multicolumn{2}{c}{Suffisance} & \\
+\cmidrule(lr){6-7}\cmidrule(lr){8-9}
+Poids d'itération & Marches & AUC & Hit@10 & $\rho$ & aléa. & top-3 & aléa. & top-3 & Néc. faisc. \\
+\midrule
+$(1, 1)$ & 3 & 0{,}823 & 31~\% & 0{,}10 & 0{,}04 & 0{,}01 & 0{,}16 & 0{,}14 & 0{,}48 \\
+$(1, 1, 1)$ & 3 et 5 & 0{,}840 & 27~\% & 0{,}13 & 0{,}03 & 0{,}02 & 0{,}21 & 0{,}21 & 0{,}38 \\
+$(0, 1, 1)$, retenu & 5 & 0{,}841 & 35~\% & 0{,}13 & 0{,}03 & 0{,}03 & 0{,}28 & 0{,}28 & 0{,}27 \\
+$(1, 1, 1, 1)$ & 3, 5 et 7 & 0{,}839 & 31~\% & 0{,}12 & 0{,}03 & 0{,}02 & 0{,}23 & 0{,}23 & 0{,}36 \\
+\bottomrule
+\end{tabular}}
+\caption{Portée de la boîte noire : FastRP réentraîné avec d'autres poids d'itération. Marches : longueurs des marches entre $u$ et $m$ que mesure, en première approximation, le produit des plongements. $\rho$ : corrélation de Spearman entre poids et importance des chemins. Nécessité et suffisance de trois chemins (deux premières recommandations de chaque utilisateur de test).}
+\label{tab:portee}
+\end{table}

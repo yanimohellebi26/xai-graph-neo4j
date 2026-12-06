@@ -1,0 +1,16 @@
+bruit,explainer,cite_du_bruit,part_aretes_bruit,taux_de_base
+0.25,aleatoire,0.2444,0.0379,0.0377
+0.25,chemins_topk,0.6128,0.1295,0.0377
+0.25,faisceaux,0.8985,0.0232,0.0377
+0.25,voisins,0.1692,0.0727,0.0377
+0.25,voisins_film,0.0301,0.0125,0.0377
+0.5,aleatoire,0.5489,0.1049,0.0939
+0.5,chemins_topk,0.8421,0.2641,0.0939
+0.5,faisceaux,0.9398,0.0744,0.0939
+0.5,voisins,0.4211,0.1992,0.0939
+0.5,voisins_film,0.1654,0.0702,0.0939
+1.0,aleatoire,0.7556,0.1895,0.194
+1.0,chemins_topk,0.9549,0.3426,0.194
+1.0,faisceaux,0.9774,0.1676,0.194
+1.0,voisins,0.7331,0.4386,0.194
+1.0,voisins_film,0.2368,0.109,0.194

@@ -1,0 +1,4 @@
+model,instances,expliquees,vraies_positives,chemins_mediane,chemins_p90,n_eff_mediane,n_eff_p10,aretes_candidates_mediane,films_ancres_mediane,proba_mediane,proba_sans_chemins_mediane,sort_du_top10_sans_chemins
+chemins,399.0,1.0,0.0501,1223.0,2902.6,388.5535,3.9115,1449.0,42.0,0.7125,0.144,1.0
+fastrp,399.0,1.0,0.0827,707.0,1799.0,217.2999,74.2856,845.0,42.0,0.9872,0.0236,0.9975
+fastrp_het,399.0,1.0,0.0852,682.0,1686.6,204.8326,68.7763,801.0,42.0,0.9806,0.0294,1.0

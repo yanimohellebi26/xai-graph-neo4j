@@ -1,0 +1,99 @@
+\section{Méthodes d'explication (étape 4)}
+\label{sec:explication}
+
+\subsection{Espace de recherche et unités d'explication}
+
+Soit une prédiction positive $(u, m)$ faite sur l'instantané $\G = \G(t_u)$. L'\textbf{espace de
+recherche} $\C(u,m)$ est l'ensemble des arêtes appartenant à au moins un chemin
+$u - m_1 - x - m$ de $\G$. Une \textbf{explication} est un sous-ensemble d'arêtes
+$\Sx \subseteq \C(u,m)$, présenté sous forme d'\emph{unités} lisibles. Distinguer l'ensemble
+d'arêtes (ce sur quoi on mesure la fidélité) des unités (ce que lit l'utilisateur) est le point
+central de l'étude : une seule phrase peut recouvrir des centaines d'arêtes.
+
+\begin{table}[H]
+\centering\small
+\begin{tabularx}{\textwidth}{l l X}
+\toprule
+Unité & Exemple de phrase & Arêtes de $\Sx$ \\
+\midrule
+Voisin (arête) & « vous avez aimé \ExRedondantAncre{} » & une arête incidente à $u$ (ou à $m$) \\
+Chemin & « vous avez aimé \emph{Music and Lyrics}, du même réalisateur » & les trois arêtes du chemin \\
+Faisceau & « vous avez aimé \ExRedondantAncre{}, que \ExRedondantCheminsAncre{} chemins relient à ce film » &
+toutes les arêtes des chemins passant par un film aimé $m_1$ \\
+Méta-chemin & « \NbUtilisateursExemple{} utilisateurs ayant aimé \NbFilmsExemple{} de vos films ont aussi aimé ce film » &
+toutes les arêtes des chemins d'une même famille \\
+\bottomrule
+\end{tabularx}
+\caption{Les quatre unités d'explication comparées, de la plus fine à la plus agrégée. Les exemples
+sont produits par les requêtes Cypher du projet (recommandations de \ExSimpleFilm{} à
+l'utilisateur~\ExSimpleUtilisateur{} et de \ExRedondantFilm{} à l'utilisateur~\ExRedondantUtilisateur).}
+\label{tab:unites}
+\end{table}
+
+\subsection{Les stratégies comparées}
+
+\paragraph{Stratégies structurelles} (elles n'interrogent pas le modèle ; coût : une énumération
+des chemins).
+\begin{description}[leftmargin=1.2em,style=nextline]
+  \item[Chemins aléatoires] $k$ chemins tirés uniformément dans $P(u,m)$. C'est la référence
+  indispensable : plusieurs travaux de la section~\ref{sec:etat} montrent des explicateurs qui ne la
+  dépassent pas.
+  \item[Top-$k$ chemins] les $k$ chemins de plus grand poids $w(p) = 1/(d(m_1)\,d(x))$. C'est
+  l'idée de PaGE-Link -- préférer les chemins courts qui évitent les hubs -- sans l'apprentissage
+  d'un masque. Variante : pondération Adamic-Adar $1/(\log d(m_1) \log d(x))$.
+  \item[Voisins de l'utilisateur] les $k$ films aimés par $u$ les plus liés à $m$ (poids total des
+  chemins passant par chacun) ; $\Sx$ = les $k$ arêtes $u - m_1$.
+  \item[Voisins du film] symétriquement, les $k$ voisins de $m$ les plus liés à l'historique de $u$ ;
+  $\Sx$ = les $k$ arêtes $x - m$.
+  \item[Faisceaux] les mêmes $k$ films aimés que « voisins de l'utilisateur », mais avec tous les
+  chemins qui les relient à $m$.
+  \item[Méta-chemins] les $k$ familles de chemins (\textsc{cf}, \textsc{genre}, \textsc{actor},
+  \textsc{director}, \textsc{mixte}) de plus grand poids total.
+\end{description}
+
+\paragraph{Stratégies guidées par le modèle} (elles l'interrogent sur des graphes modifiés).
+\begin{description}[leftmargin=1.2em,style=nextline]
+  \item[Chemins exacts] (modèle transparent seulement) les $k$ chemins de plus grande contribution
+  $\beta_\tau\, w(p)/d(u)$ : la vérité terrain du modèle.
+  \item[Occlusion] on retire une à une au plus trente arêtes candidates (celles des quinze
+  meilleurs voisins de $u$ et des quinze meilleurs voisins de $m$) et l'on garde les $k$ dont le
+  retrait fait le plus baisser le score. Coût : un appel au modèle par arête candidate.
+  \item[Contrefactuel glouton] on retire l'arête candidate la plus influente, on recommence sur le
+  graphe modifié, jusqu'à ce que $m$ sorte des dix premières recommandations ou que dix arêtes aient
+  été retirées. C'est une explication du type « sans ces relations, ce film ne serait plus
+  recommandé ». Coût : jusqu'à 300 appels. C'est une recherche gloutonne dans un ensemble restreint
+  d'arêtes : son échec ne prouve pas qu'aucun petit ensemble décisif n'existe.
+\end{description}
+
+\subsection{Les explications sont des requêtes}
+
+Chaque stratégie structurelle s'écrit en Cypher (fichier \texttt{05\_explications.cypher}). La
+requête ci-dessous renvoie les $k$ meilleurs chemins avec leur poids. Deux autres requêtes,
+\texttt{voisins} et \texttt{resume\_meta\_chemins}, agrègent le même motif par film aimé ou par
+famille de chemins, et produisent directement la phrase d'explication.
+
+\begin{lstlisting}[caption={Top-$k$ chemins collaboratifs entre un utilisateur et un film dans l'instantané $\G(\$t)$ (extrait).}]
+MATCH (u:User {userId: $userId}), (m:Movie {movieId: $movieId})
+MATCH (u)-[l1:LIKES]->(m1:Movie)<-[l2:LIKES]-(x:User)-[l3:LIKES]->(m)
+WHERE l1.ts < $t AND l2.ts < $t AND l3.ts < $t AND x <> u AND m1 <> m
+WITH m1, x, COUNT { (m1)<-[q:LIKES]-() WHERE q.ts < $t } + COUNT { (m1)-[:IN_GENRE]->() }
+     + COUNT { MATCH (m1)<-[:ACTED_IN|DIRECTED]-(p:Person) RETURN DISTINCT p } AS d1,
+     COUNT { (x)-[q:LIKES]->() WHERE q.ts < $t } AS dx
+RETURN m1.title AS filmAime, x.userId AS intermediaire, 1.0 / (d1 * dx) AS poids
+ORDER BY poids DESC LIMIT $k
+\end{lstlisting}
+
+\paragraph{Une intervention est une transaction annulée.} Pour savoir ce que deviendrait le score
+sans certaines relations, on les supprime dans une transaction, on réévalue la requête de score,
+puis on \emph{annule} la transaction : la base n'est jamais modifiée (fonction
+\texttt{score\_without} du module \texttt{cypher\_xai}). Le résultat coïncide avec le calcul en
+mémoire (section~\ref{sec:verification}).
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.95\textwidth]{exemple_explication_peu_redondante}
+\caption{Une prédiction peu redondante ($\Neff = \ExSimpleNeff$) : \ExSimpleChemins{} chemins
+seulement relient l'utilisateur au film, et trois d'entre eux (même réalisateur, mêmes acteurs)
+portent presque tout le score (nécessité \ExSimpleNecTop).}
+\label{fig:exemple}
+\end{figure}

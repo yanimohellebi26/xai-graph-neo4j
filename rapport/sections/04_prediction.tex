@@ -1,0 +1,153 @@
+\section{Méthodes de prédiction (étape 3)}
+\label{sec:prediction}
+
+Si le prédicteur était « compter les voisins communs » et l'explication « les voisins communs »,
+la fidélité serait parfaite par construction et l'étude ne montrerait rien. Nous comparons donc un
+prédicteur \emph{transparent}, dont la décomposition exacte sert de référence, et une \emph{boîte
+noire}, pour laquelle une explication structurelle n'est qu'une approximation à tester. Les deux
+\textbf{lisent le graphe au moment de l'inférence} : retirer des arêtes de $\G(t_u)$ change leur
+sortie, ce qui rend les interventions de la section~\ref{sec:qualite} significatives.
+
+\subsection{Prédicteur transparent : score de chemins}
+
+Dans un graphe biparti utilisateur--film, $u$ et $m$ n'ont aucun voisin commun. La plus petite
+structure qui les relie est un chemin de longueur 3,
+\[
+u \xrightarrow{\texttt{LIKES}} m_1 \;-\; x \;-\; m ,
+\]
+où $m_1$ est un film aimé par $u$ et $x$ un intermédiaire : un autre utilisateur ayant aimé $m_1$
+et $m$ (méta-chemin \textsc{cf}), un genre commun (\textsc{genre}), une personne ayant joué ou
+réalisé les deux films (\textsc{actor}, \textsc{director}, ou \textsc{mixte}). Chaque chemin $p$
+reçoit un poids qui pénalise les intermédiaires très connectés :
+\begin{equation}
+w(p) \;=\; \frac{1}{d(m_1)\, d(x)}, \qquad
+S_\tau(u,m) \;=\; \frac{1}{d(u)} \sum_{p \in P_\tau(u,m)} w(p), \qquad
+\mathrm{logit}(u,m) \;=\; b + \sum_{\tau} \beta_\tau\, S_\tau(u,m),
+\label{eq:chemins}
+\end{equation}
+où $d(\cdot)$ est le degré dans $\G(t_u)$, $P_\tau$ l'ensemble des chemins du méta-chemin $\tau$ et
+$\beta_\tau \geq 0$. Le terme $w(p)/d(u)$ est la probabilité qu'une marche aléatoire partie de $u$
+suive $p$ ; c'est l'analogue, pour les chemins de longueur 3, de l'indice d'allocation de
+ressources \citep{zhou2009predicting}, plus sévère envers les hubs qu'Adamic-Adar. Les cinq
+coefficients $\beta_\tau$ et le biais $b$ sont ajustés par régression logistique à coefficients
+positifs sur les utilisateurs d'apprentissage. Le modèle est \textbf{additif sur les chemins} : la
+contribution de chaque chemin au logit, $\beta_\tau\, w(p)/d(u)$, est connue exactement.
+
+\paragraph{Calcul en Cypher.} Le score se calcule dans la base par une requête qui propage le
+poids saut par saut en agrégeant à chaque étape, sans énumérer les chemins (extrait pour le
+méta-chemin \textsc{cf} ; la requête complète est \texttt{recommandations} dans
+\texttt{cypher/04\_prediction\_transparente.cypher}) :
+
+\begin{lstlisting}
+MATCH (u:User {userId: $userId})-[l1:LIKES]->(m1:Movie) WHERE l1.ts < $t
+WITH u, m1, COUNT { (m1)<-[q:LIKES]-() WHERE q.ts < $t }
+          + COUNT { (m1)-[:IN_GENRE]->() }
+          + COUNT { MATCH (m1)<-[:ACTED_IN|DIRECTED]-(p:Person) RETURN DISTINCT p } AS d1
+WITH u, collect({node: m1, w: 1.0 / d1}) AS hist          // 1/d(m1)
+UNWIND hist AS h
+WITH u, h.node AS m1, h.w AS w1
+MATCH (m1)<-[l2:LIKES]-(v:User) WHERE l2.ts < $t AND v <> u
+WITH v, sum(w1) AS a                                       // poids arrivant sur v
+WITH v, a / COUNT { (v)-[q:LIKES]->() WHERE q.ts < $t } AS b   // divisé par d(v)
+MATCH (v)-[l3:LIKES]->(m:Movie) WHERE l3.ts < $t
+RETURN m, sum(b) AS s                                      // S_CF(u, m) * d(u)
+\end{lstlisting}
+
+\subsection{Boîte noire : plongements FastRP et régression logistique}
+
+FastRP \citep{chen2019fastrp} attribue à chaque nœud $j$ un vecteur aléatoire creux $r_j \in
+\mathbb{R}^{D}$, mis à l'échelle par $d(j)^{\gamma}$, puis le propage : à l'itération $k$, le
+vecteur d'un nœud est la moyenne (pondérée par type de relation) de ceux de ses voisins à
+l'itération $k-1$. Le plongement final est la somme pondérée des vecteurs normalisés de chaque
+itération :
+\begin{equation}
+e(i) \;=\; \sum_{k=1}^{K} a_k\, \frac{x_k(i)}{\lVert x_k(i) \rVert}, \qquad
+x_k \;=\; \tilde{D}^{-1} \tilde{A}\, x_{k-1}, \qquad x_0(j) = d(j)^{\gamma}\, r_j .
+\label{eq:fastrp}
+\end{equation}
+C'est exactement la description de \texttt{gds.fastRP} dans la documentation de GDS
+(\texttt{iterationWeights} $= a_k$, \texttt{normalizationStrength} $= \gamma$). La prédiction est une
+régression logistique sur le produit de Hadamard des deux plongements, auquel on ajoute deux
+caractéristiques de degré, comme le permet un pipeline de prédiction de liens GDS :
+\[
+\mathrm{logit}(u,m) \;=\; b + \sum_{j=1}^{D} c_j\, e_j(u)\, e_j(m)
+ \;+\; c_{\mathrm{pop}} \log\!\big(1 + n_{\texttt{LIKES}}(m)\big) \;+\; c_{\mathrm{act}} \log\!\big(1 + n_{\texttt{LIKES}}(u)\big).
+\]
+Les vecteurs aléatoires $r_j$ sont fixés une fois pour toutes ; les plongements sont recalculés
+sur chaque instantané, donc sur chaque graphe perturbé -- ceux de \emph{tous} les nœuds, de sorte
+que le score de chaque film candidat reflète le graphe modifié. Ce modèle n'a pas de décomposition
+simple en chemins : la normalisation et le mélange des itérations rendent les contributions non
+additives.
+
+\paragraph{Sélection des hyperparamètres.} Une grille de \NbConfigsGrille{} configurations (poids
+d'itération, $\gamma$, poids des relations de contenu, présence des caractéristiques de degré) est
+évaluée sur les utilisateurs de validation (tableau~\ref{tab:grille} en annexe). Nous conservons
+deux boîtes noires :
+\begin{itemize}
+  \item la meilleure configuration parmi celles qui ne lisent que les relations \texttt{LIKES} :
+  poids d'itération $\ChoixIterFastrp$, $\gamma = \ChoixGammaFastrp$, $D = \ChoixDimFastrp$
+  (\AucValidFastrp{} d'AUC en validation). C'est la « boîte noire » de la suite ;
+  \item la meilleure configuration \emph{hétérogène}, qui lit aussi les relations de contenu avec
+  un poids \ChoixPoidsContenu{} : poids d'itération $\ChoixIterFastrpHet$,
+  $\gamma = \ChoixGammaFastrpHet$ (\AucValidFastrpHet{}).
+\end{itemize}
+Leurs qualités sont très proches. Conserver les deux permet d'observer ce que valent des
+explications par genre ou par acteur pour un modèle qui n'utilise pas ces relations.
+
+\subsection{Qualité des prédictions}
+
+\input{tables/predicteurs}
+
+Le tableau~\ref{tab:predicteurs} donne la qualité sur les \NbUtilisateursTest{} utilisateurs de
+test, qui ne servent ni à l'apprentissage ni à la sélection. Trois constats.
+(i) Les scores de chemins dépassent la popularité, et \textbf{plus la pénalité des hubs est forte,
+meilleures sont l'AUC et la précision moyenne} (AUC de \AucSansApprentissageComptage{} pour le
+simple comptage, \AucSansApprentissageAa{} pour Adamic-Adar, \AucSansApprentissageRacine{} pour la
+racine, \AucSansApprentissageMarche{} pour la marche aléatoire) ; les mesures de tête de classement
+(Hit@10, MRR) ne progressent pas toutes de façon monotone.
+(ii) Le modèle transparent appris et les boîtes noires ont une qualité comparable
+(\AucTestTransparent{}, \AucTestFastrp{} et \AucTestFastrpHet{} d'AUC) : les explications étudiées
+portent sur des prédictions de qualité raisonnable.
+(iii) Distinguer, parmi les films que l'utilisateur notera, ceux qu'il aimera de ceux qu'il
+n'aimera pas reste difficile pour toutes les méthodes (dernière colonne) : la structure prédit
+surtout \emph{quels} films seront vus.
+
+\paragraph{D'où vient le score ?} La lecture logistique étant linéaire, le logit se décompose
+exactement (figure~\ref{fig:decomposition}). Pour le modèle transparent, \PartCfTransparent{} de la
+contribution des chemins vient des chemins collaboratifs, le reste des chemins par réalisateur et
+acteur ; les chemins par genre ne pèsent presque rien. Pour la boîte noire, la popularité du film
+-- une \emph{propriété de nœud}, pas un chemin -- apporte en moyenne \PartPopFastrp{} des
+contributions positives.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{decomposition_score}
+\caption{Décomposition exacte du logit moyen des prédictions expliquées (trois premières
+recommandations de chaque utilisateur de test).}
+\label{fig:decomposition}
+\end{figure}
+
+\subsection{Vérification : Neo4j et Python calculent la même chose}
+\label{sec:verification}
+
+\paragraph{Cypher.} Pour la première recommandation de \NbVerifCypher{} utilisateurs de test, nous
+comparons la requête Cypher et le calcul en mémoire : les dix premières recommandations et leurs
+scores, l'ensemble des chemins et leurs poids, le classement des voisins, le décompte par
+méta-chemin, $\Neff$, et le score après retrait d'une explication. Tout est identique (écart
+maximal sur les logits inférieur à \EcartMaxCypher{}). En médiane, une requête de recommandation
+prend \MsRecoCypher{}~ms, l'énumération des chemins d'une prédiction \MsCheminsCypher{}~ms et une
+intervention (retrait, nouveau score, annulation) \MsInterventionCypher{}~ms, contre quelques
+millisecondes en mémoire : c'est ce qui justifie de mener les expériences sur l'export.
+
+\paragraph{GDS.} Sur les mêmes paires et les mêmes instantanés (\NbVerifGdsTrain{} utilisateurs
+d'apprentissage, \NbVerifGdsTest{} de test, \NbPairesGds{} paires), les similarités cosinus
+utilisateur--film issues de \texttt{gds.fastRP.stream} et de notre implémentation sont corrélées à
+\CorrGds{} (les deux projections aléatoires diffèrent), et une régression logistique apprise sur
+l'un ou l'autre jeu de plongements donne des AUC proches : \AucGdsPython{} avec nos plongements
+contre \AucGdsGds{} avec ceux de GDS, et \AucGdsPythonHet{} contre \AucGdsGdsHet{} pour la version
+hétérogène. Nous avons vérifié que GDS
+attribue le même vecteur aléatoire à un nœud d'une projection à l'autre, ce qui rend les
+plongements de deux instantanés comparables. Le pipeline natif de prédiction de liens de GDS,
+entraîné sur l'instantané précédant la période de test, atteint \AucprPipeline{} d'AUCPR sur son
+propre jeu de test ; son découpage interne est aléatoire et sa documentation ne prévoit pas de
+noter une liste de paires donnée, d'où notre évaluation externe.

@@ -1,0 +1,60 @@
+{
+ "exemple_explication_peu_redondante": {
+  "utilisateur": "11",
+  "film": "Two Weeks Notice",
+  "chemins": 12,
+  "n_eff": 1.4185933933495987,
+  "films_ancres": 7,
+  "probabilite": 0.9406089262314031,
+  "probabilite_sans_chemins": 0.14400029435615952,
+  "meilleur_film_ancre": "Music and Lyrics",
+  "chemins_du_meilleur_film": 4,
+  "cf_utilisateurs": 1,
+  "cf_films": 4,
+  "cf_chemins": 4,
+  "top3_chemins": {
+   "aretes": 8,
+   "necessite": 0.9960343000589108,
+   "suffisance": 1.6771660173954086
+  },
+  "un_faisceau": {
+   "aretes": 9,
+   "necessite": 0.9842508010112649,
+   "suffisance": 1.37900106801502
+  },
+  "un_meta_chemin": {
+   "aretes": 3,
+   "necessite": 0.9842508010112649,
+   "suffisance": 2.023569911854904
+  }
+ },
+ "exemple_explication_redondante": {
+  "utilisateur": "26",
+  "film": "American Beauty",
+  "chemins": 1122,
+  "n_eff": 354.88417126354966,
+  "films_ancres": 60,
+  "probabilite": 0.5948141794258615,
+  "probabilite_sans_chemins": 0.14400029435615952,
+  "meilleur_film_ancre": "Fight Club",
+  "chemins_du_meilleur_film": 71,
+  "cf_utilisateurs": 137,
+  "cf_films": 59,
+  "cf_chemins": 1086,
+  "top3_chemins": {
+   "aretes": 8,
+   "necessite": 0.10234189235893673,
+   "suffisance": 1.1320406155205514
+  },
+  "un_faisceau": {
+   "aretes": 143,
+   "necessite": 0.7609483651820105,
+   "suffisance": 1.0640819072465695
+  },
+  "un_meta_chemin": {
+   "aretes": 1282,
+   "necessite": 1.0,
+   "suffisance": 1.0368742529169357
+  }
+ }
+}

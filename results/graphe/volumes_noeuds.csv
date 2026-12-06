@@ -1,0 +1,7 @@
+type,n
+User,671
+Movie,9125
+Genre,20
+Person,19047
+Person:Actor,15443
+Person:Director,4091

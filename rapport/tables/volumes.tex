@@ -1,0 +1,23 @@
+\begin{table}[H]
+\centering\small
+\resizebox{\ifdim\width>\linewidth\linewidth\else\width\fi}{!}{%
+\begin{tabular}{llr}
+\toprule
+ & Type & Nombre \\
+\midrule
+Entités (nœuds) & \texttt{:User} & 671 \\
+ & \texttt{:Movie} & 9\,125 \\
+ & \texttt{:Genre} & 20 \\
+ & \texttt{:Person} (\texttt{:Actor} 15\,443, \texttt{:Director} 4\,091) & 19\,047 \\
+\midrule
+Relations & \texttt{(:User)-[:RATED \{rating, timestamp\}]->(:Movie)} & 100\,004 \\
+ & \texttt{(:Person)-[:ACTED\_IN \{role\}]->(:Movie)} & 35\,910 \\
+ & \texttt{(:Movie)-[:IN\_GENRE]->(:Genre)} & 20\,340 \\
+ & \texttt{(:Person)-[:DIRECTED \{role\}]->(:Movie)} & 10\,007 \\
+\midrule
+Relation dérivée & \texttt{(:User)-[:LIKES \{ts\}]->(:Movie)} \ (note $\geq 4$) & 51\,568 \\
+\bottomrule
+\end{tabular}}
+\caption{Contenu du Property Graph : 28\,863 nœuds et 166\,261 relations d'origine. Les notes s'étendent de janvier 1995 à octobre 2016.}
+\label{tab:volumes}
+\end{table}

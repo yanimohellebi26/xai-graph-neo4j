@@ -1,0 +1,26 @@
+\begin{table}[H]
+\centering\small
+\resizebox{\ifdim\width>\linewidth\linewidth\else\width\fi}{!}{%
+\begin{tabular}{lrrrrrr}
+\toprule
+Prédicteur & AUC & AP & Hit@10 & NDCG@10 & MRR & AUC aimé / non aimé \\
+\midrule
+Aléatoire & 0{,}499 & 0{,}103 & 0{,}038 & 0{,}006 & 0{,}020 & 0{,}520 \\
+Popularité (nombre de \texttt{LIKES} reçus) & 0{,}779 & 0{,}323 & 0{,}256 & 0{,}052 & 0{,}108 & 0{,}538 \\
+\addlinespace
+Chemins \textsc{cf}, comptage & 0{,}785 & 0{,}331 & 0{,}308 & 0{,}063 & 0{,}125 & 0{,}559 \\
+Chemins \textsc{cf}, Adamic-Adar ($1/\log d$) & 0{,}803 & 0{,}353 & 0{,}316 & 0{,}064 & 0{,}119 & 0{,}559 \\
+Chemins \textsc{cf}, racine ($1/\sqrt{d}$) & 0{,}823 & 0{,}380 & 0{,}293 & 0{,}065 & 0{,}127 & 0{,}563 \\
+Chemins \textsc{cf}, marche aléatoire ($1/d$) & 0{,}851 & 0{,}424 & 0{,}323 & 0{,}066 & 0{,}137 & 0{,}561 \\
+\addlinespace
+Cinq méta-chemins appris, Adamic-Adar & 0{,}835 & 0{,}386 & 0{,}323 & 0{,}068 & 0{,}145 & 0{,}559 \\
+Cinq méta-chemins appris, racine & 0{,}854 & 0{,}409 & 0{,}353 & 0{,}065 & 0{,}135 & 0{,}563 \\
+\textbf{Transparent} (cinq méta-chemins appris, $1/d$) & 0{,}866 & 0{,}444 & 0{,}323 & 0{,}060 & 0{,}134 & 0{,}568 \\
+\addlinespace
+\textbf{Boîte noire FastRP} (\texttt{LIKES} seules) & 0{,}841 & 0{,}419 & 0{,}346 & 0{,}083 & 0{,}189 & 0{,}554 \\
+\textbf{Boîte noire FastRP hétérogène} & 0{,}848 & 0{,}450 & 0{,}346 & 0{,}083 & 0{,}192 & 0{,}555 \\
+\bottomrule
+\end{tabular}}
+\caption{Qualité des prédicteurs sur les 133 utilisateurs de test. AUC et AP : cibles aimées contre 100 films non notés tirés au hasard par utilisateur. Hit@10, NDCG@10, MRR : classement de tous les films candidats. Dernière colonne : AUC des cibles aimées contre les cibles notées moins de 4.}
+\label{tab:predicteurs}
+\end{table}

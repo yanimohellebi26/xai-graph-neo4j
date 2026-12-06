@@ -1,0 +1,25 @@
+\begin{table}[H]
+\centering\scriptsize
+\setlength{\tabcolsep}{3.5pt}
+\resizebox{\ifdim\width>\linewidth\linewidth\else\width\fi}{!}{%
+\begin{tabular}{l rrrr rrrr rrrr}
+\toprule
+ & \multicolumn{4}{c}{Transparent} & \multicolumn{4}{c}{FastRP} & \multicolumn{4}{c}{FastRP hétérogène} \\
+\cmidrule(lr){2-5}\cmidrule(lr){6-9}\cmidrule(lr){10-13}
+Règle & Réussite & Unités & Arêtes & Appels & Réussite & Unités & Arêtes & Appels & Réussite & Unités & Arêtes & Appels \\
+\midrule
+Fixe : 3 chemins & 13{,}3~\% & 3{,}0 & 8 & 0 & 0{,}2~\% & 3{,}0 & 8 & 0 & 0{,}0~\% & 3{,}0 & 8 & 0 \\
+Fixe : 7 chemins & 13{,}8~\% & 7{,}0 & 18 & 0 & 0{,}8~\% & 7{,}0 & 18 & 0 & 0{,}8~\% & 7{,}0 & 18 & 0 \\
+Fixe : 3 voisins & 0{,}0~\% & 3{,}0 & 3 & 0 & 0{,}0~\% & 3{,}0 & 3 & 0 & 0{,}0~\% & 3{,}0 & 3 & 0 \\
+Fixe : 3 faisceaux & 91{,}7~\% & 3{,}0 & 312 & 0 & 6{,}8~\% & 3{,}0 & 163 & 0 & 8{,}3~\% & 3{,}0 & 152 & 0 \\
+Fixe : 1 méta-chemin & 99{,}0~\% & 1{,}0 & 1\,613 & 0 & 100{,}0~\% & 1{,}0 & 1\,014 & 0 & 100{,}0~\% & 1{,}0 & 962 & 0 \\
+\addlinespace
+Adaptative, guidée par la structure & 99{,}5~\% & 1{,}7 & 1\,590 & 0 & 99{,}0~\% & 1{,}4 & 1\,017 & 0 & 99{,}5~\% & 1{,}4 & 964 & 0 \\
+Adaptative hybride & 100{,}0~\% & 1{,}9 & 240 & 5 & 100{,}0~\% & 3{,}0 & 807 & 12 & 100{,}0~\% & 2{,}8 & 775 & 12 \\
+Adaptative, guidée par le modèle & 100{,}0~\% & 1{,}9 & 239 & 13 & 100{,}0~\% & 3{,}0 & 806 & 21 & 100{,}0~\% & 2{,}9 & 774 & 21 \\
+Oracle (plus petit nombre d'unités) & 100{,}0~\% & 1{,}0 & 1\,102 & 0 & 100{,}0~\% & 1{,}0 & 1\,012 & 0 & 100{,}0~\% & 1{,}0 & 961 & 0 \\
+\bottomrule
+\end{tabular}}
+\caption{Règles de construction sur MovieLens (test). Réussite : part des prédictions dont l'explication porte au moins la moitié de l'effet des chemins en nécessité et en suffisance ($\tau = 0{,}5$), avec au plus sept unités. Unités, arêtes et appels au modèle : moyennes par prédiction.}
+\label{tab:regles-parts}
+\end{table}

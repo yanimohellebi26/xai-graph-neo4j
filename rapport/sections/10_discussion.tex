@@ -1,0 +1,174 @@
+\section{Discussion et conclusion}
+\label{sec:discussion}
+
+\subsection{Les questions de l'étape 8}
+
+\paragraph{Les chemins courts sont-ils de bonnes explications ?} Oui quand ils sont rares, non
+quand ils abondent. En deçà de 30 chemins effectifs, trois chemins font perdre
+\NecTopNeffTresFaibleTransparent{} de l'effet au modèle transparent ; sur l'ensemble des
+prédictions, \NecTopTroisTransparent{}. Et, pour les deux modèles étudiés, ils ne sont fidèles
+qu'à celui qui calcule comme eux : pour la boîte noire, le classement des chemins n'est que
+faiblement corrélé à leur importance réelle ($\rho = \SpearmanFastrp$, contre
+$\SpearmanTransparent$ pour le modèle transparent), et aucun avantage sur un tirage au hasard n'est
+établi.
+
+\paragraph{Les voisins immédiats suffisent-ils ?} Non. Citer des films aimés par l'utilisateur est
+parfois un peu nécessaire, mais ne suffit pas : sur MovieLens, aucune explication par trois voisins
+ne satisfait les deux critères (\RegleReussiteTroisVoisinsDecisionTransparent{} des cas ; au plus
+\RegleSynthReussiteTroisVoisinsMax{} sur les graphes synthétiques). Un voisin n'explique
+que si l'on dit aussi \emph{ce qui le relie} au film recommandé -- c'est exactement ce qu'ajoute un
+faisceau.
+
+\paragraph{Quand un sous-graphe devient-il trop grand ?} Presque tout de suite, si on le montre
+arête par arête. Sur MovieLens, l'explication retenue par la règle de la
+section~\ref{sec:regle} -- la première de l'échelle qui soit nécessaire et suffisante pour la
+décision -- compte en moyenne \RegleAretesAdaptHybrideDecisionTransparent{} arêtes (modèle
+transparent) ou \RegleAretesAdaptHybrideDecisionFastrp{} (boîte noire), très au-delà de ce qui se
+lit. Elle redevient lisible si on la présente par unités agrégées : deux ou trois phrases.
+
+\paragraph{Comment le bruit influence-t-il la fidélité ?} De deux façons. Sur les graphes
+synthétiques, il dégrade la suffisance des meilleurs chemins (de \SynthSufTopBruitMinTransparent{}
+à \SynthSufTopBruitMaxTransparent{}). Surtout, il \emph{contamine} les explications sans que les
+mesures de fidélité le signalent : sur MovieLens, avec 25~\% de relations aléatoires,
+\PureteCiteTopQuart{} des explications par les trois meilleurs chemins citent une relation
+aléatoire, contre \PureteCiteAleaQuart{} pour trois chemins au hasard, parce que la pénalité des
+hubs favorise les nœuds rares ; et leur nécessité \emph{augmente} avec le bruit (de
+\MlNecTopBaseTransparent{} à \MlNecTopBruitEgalTransparent{}), puisque le modèle s'appuie
+réellement sur ces relations.
+
+\paragraph{Une explication fidèle est-elle nécessairement compréhensible ?} Non, et la réciproque
+est fausse aussi. L'explication la plus fidèle que nous ayons mesurée -- le méta-chemin principal,
+qui réunit \CouvertureMetaUnTransparent{} du poids des chemins, soit \AretesMetaUnTransparent{}
+arêtes -- n'est lisible que résumée en une phrase qui ne sélectionne rien. Une explication fidèle à
+un modèle qui s'appuie sur du bruit n'est pas plausible. À l'inverse, trois chemins sont lisibles,
+stables (indice de Jaccard \StabCinqTopTroisFastrp{} après retrait de 5~\% des arêtes) et, pour la
+boîte noire, sans avantage mesurable sur trois chemins tirés au hasard.
+
+\paragraph{Y a-t-il un compromis entre fidélité, compacité et lisibilité ?} Oui, mais il ne se
+règle pas avec le nombre $k$ d'éléments. La fidélité s'achète en arêtes ; la lisibilité dépend du
+nombre d'unités ; l'agrégation découple les deux, au prix de la sélectivité. Le bon réglage est le
+\emph{niveau d'agrégation}, et il dépend de la redondance de chaque prédiction.
+
+\subsection{Réponses aux questions du sujet}
+
+\paragraph{1. Quelles informations du graphe sont les plus utiles pour expliquer une prédiction ?}
+Cela dépend de la redondance et du modèle. Quand peu de chemins relient l'utilisateur au film, les
+chemins eux-mêmes -- un réalisateur ou un acteur commun, un utilisateur aux goûts proches. Quand ils
+sont nombreux, les \emph{faisceaux} : un film aimé et l'ensemble de ce qui le relie au film
+recommandé. Pour une boîte noire, les relations incidentes au film recommandé (qui l'a aimé, et
+combien) pèsent plus que les chemins complets : retirer toutes les arêtes médianes des chemins ne
+supprime que \NecStricteMetaUnFastrp{} de l'effet, et la popularité du film, propriété de nœud,
+apporte \PartPopFastrp{} des contributions positives au score. Une explication honnête d'un tel
+modèle devrait pouvoir dire « ce film est très apprécié », ce qu'aucun chemin n'exprime.
+
+\paragraph{2. Une explication fidèle est-elle nécessairement compréhensible ?} Non (voir
+ci-dessus). Fidélité, stabilité, lisibilité et plausibilité sont quatre propriétés distinctes ;
+nous avons observé des explications qui en possèdent une sans les autres.
+
+\paragraph{3. Comment la structure du graphe influence-t-elle la qualité des explications ?} La
+\textbf{redondance} est le facteur le plus fortement associé à la qualité : la nécessité de trois
+chemins décroît à peu près comme
+$\Neff^{-b}$ avec $b = \LoiExposantDensiteTransparent$ (transparent) et
+$\LoiExposantDensiteFastrp$ (boîte noire) quand la densité varie. Sans structure communautaire,
+les prédicteurs retombent au niveau de la popularité et trois chemins ne restaurent plus le score
+de la boîte noire ; le bruit dégrade la suffisance
+sur les graphes synthétiques et contamine les explications sur MovieLens ; l'hétérogénéité des
+degrés concentre le poids sur quelques chemins spécifiques, plus suffisants mais moins
+nécessaires. Dans nos expériences, ajouter des relations vraies améliore la prédiction et dégrade
+l'explication par quelques chemins.
+
+\paragraph{4. Quel compromis entre fidélité, compacité et coût de calcul ?} Trois régimes de coût
+se dégagent. Les explications structurelles sont quasi gratuites (moins d'une milliseconde une
+fois les chemins énumérés) : trois faisceaux choisis sans interroger le modèle réussissent déjà
+dans \RegleReussiteTroisFaisceauxDecisionTransparent{} des cas pour le modèle transparent et
+\RegleReussiteTroisFaisceauxDecisionFastrp{} pour la boîte noire. Interroger le modèle sur
+quelques explications bien choisies -- la règle hybride, \RegleAppelsAdaptHybrideDecisionFastrp{}
+appels en moyenne pour la boîte noire -- a donné, pour toutes les prédictions de test de MovieLens,
+une explication nécessaire et suffisante pour la décision. Chercher
+arête par arête coûte bien plus (\OcclusionAppelsFastrp{} appels pour l'occlusion,
+\CfAppelsFastrp{} pour le contrefactuel) et réussit moins souvent : dans un graphe redondant, les
+recherches que nous avons testées ne trouvent un petit ensemble d'arêtes décisif que dans
+\CfBasculeTransparent{} (transparent) et \CfBasculeFastrp{} (boîte noire) des cas.
+Le meilleur compromis mesuré est donc : unités agrégées, niveau choisi par la structure, arrêt
+décidé par le modèle.
+
+\paragraph{5. Peut-on guider automatiquement la construction d'une explication ?} Oui, sur les
+données étudiées. La règle de la section~\ref{sec:regle} fournit, pour
+\RegleReussiteAdaptHybrideDecisionTransparent{} des prédictions de test de MovieLens et pour
+chacun des trois prédicteurs, une explication de sept unités au plus, nécessaire et suffisante
+pour la décision, \RegleRatioMetaHybrideMin{} à \RegleRatioMetaHybrideMax{} fois plus petite que
+le résumé par un méta-chemin ; sur les graphes synthétiques, elle y parvient dans
+\RegleSynthReussiteAdaptHybrideDecisionTransparent{} (transparent) et
+\RegleSynthReussiteAdaptHybrideDecisionFastrp{} (boîte noire) des cas. Pour le modèle transparent,
+nous avons fait vérifier ses explications par Neo4j sur \RegleNeoNb{} prédictions, en
+\RegleNeoSecondesMed{}~s par prédiction en médiane. Sans interroger le modèle, en revanche, nous
+n'avons atteint ce taux de réussite qu'en retenant le plus souvent le résumé par méta-chemin : la
+structure du graphe indique où chercher, pas quand s'arrêter.
+
+\subsection{Limites}
+
+\begin{itemize}
+  \item \textbf{Un seul graphe réel}, de petite taille (\NbUtilisateurs{} utilisateurs), dans un
+  seul domaine. Les graphes synthétiques isolent des mécanismes mais restent simples.
+  \item \textbf{Deux familles de prédicteurs.} La boîte noire est un modèle à plongements non
+  appris (FastRP) suivi d'une régression logistique. Nous n'avons pas étudié de réseau de neurones
+  sur graphes ni d'explicateur appris (GNNExplainer, PGExplainer, PaGE-Link) ; nos conclusions sur
+  « la boîte noire » valent pour ce modèle.
+  \item \textbf{Espace de recherche restreint} aux chemins de longueur 3, alors que la boîte noire
+  retenue lit des marches plus longues. La section~\ref{sec:importance} suggère que l'écart de
+  portée ne suffit pas à expliquer l'échec du classement structurel, mais un espace plus large
+  pourrait contenir de meilleures explications.
+  \item \textbf{Interventions à paramètres fixes.} Nous modifions le graphe lu à l'inférence sans
+  réentraîner le modèle : nous expliquons une prédiction, pas l'influence d'une relation sur
+  l'apprentissage, et le graphe modifié sort de la distribution d'entraînement. La fidélité robuste
+  atténue ce biais sans l'éliminer ; l'évaluation par réentraînement \citep{amara2023ginxeval}
+  reste à faire.
+  \item \textbf{Compréhensibilité non mesurée.} Le nombre d'unités est un substitut. Rien ne prouve
+  qu'un lecteur comprend mieux « un film aimé, relié par \ExRedondantCheminsAncre{} chemins » que
+  trois chemins ; seule une étude avec utilisateurs le dirait.
+  \item \textbf{Choix de conception.} Le seuil de décision (dix premières recommandations), le seuil
+  $\tau$, la borne de sept unités et le poids des chemins sont des choix. Nous avons varié $\tau$
+  et la pondération, pas les autres.
+  \item \textbf{Bruit artificiel.} Les relations ajoutées sont uniformes ; un bruit réel (notes
+  données à la légère, comptes partagés) est structuré et pourrait se comporter autrement.
+  \item \textbf{Précision statistique.} Les résultats sur MovieLens portent sur
+  \NbUtilisateursTest{} utilisateurs de test ; les intervalles de confiance sont donnés en annexe.
+  Les seuils de la règle sont réglés sur les utilisateurs de validation du même graphe. Les
+  recommandations de la boîte noire dépendent fortement de sa projection aléatoire
+  (section~\ref{sec:graines}) : nos constats se retrouvent avec \GrainesNb{} graines, mais une
+  explication individuelle ne vaut que pour le modèle tiré.
+\end{itemize}
+
+\subsection{Perspectives}
+
+Trois prolongements nous paraissent prioritaires. (i) Refaire l'étude avec un réseau de neurones
+sur graphes et un explicateur appris, pour savoir si un masque appris fait mieux que le hasard là
+où le poids structurel échoue. (ii) Enrichir le vocabulaire des explications avec des
+\emph{propriétés de nœuds} (popularité du film, activité de l'utilisateur), puisque la boîte noire
+s'en sert. (iii) Mesurer la compréhension réelle de chaque unité auprès d'utilisateurs, à fidélité
+égale.
+
+\subsection{Conclusion}
+
+Peut-on expliquer une prédiction à partir d'un graphe ? \textbf{Oui, à trois conditions.}
+
+La première porte sur le \textbf{graphe} : l'explication par quelques chemins n'est fidèle que si
+peu de chemins comptent. Le nombre effectif de chemins, calculable par une requête Cypher avant
+toute explication, dit dans quel régime l'on se trouve.
+
+La deuxième porte sur le \textbf{modèle} : une structure du graphe n'explique une prédiction que
+si le prédicteur s'en sert. Le même chemin est une explication exacte d'un score de chemins ; pour
+le modèle à plongements étudié, nos mesures ne lui trouvent aucun avantage sur un chemin tiré au
+hasard. Toute explication structurelle doit donc être vérifiée par intervention, et comparée à une
+référence aléatoire.
+
+La troisième porte sur la \textbf{forme} : quand les raisons sont nombreuses, l'explication fidèle
+n'est pas une liste plus longue mais une unité plus agrégée. Choisir cette unité selon la
+redondance, puis vérifier auprès du modèle, a donné des explications à la fois nécessaires,
+suffisantes et lisibles pour toutes les prédictions de test de MovieLens (critère décisionnel) et
+pour \RegleSynthReussiteHybrideMin{} au moins de celles des graphes synthétiques.
+
+Le Property Graph se prête bien à cette démarche : l'instantané temporel, les chemins, leur
+agrégation en faisceaux et en méta-chemins, la mesure de redondance et les interventions par
+transaction annulée s'écrivent tous en Cypher. Ce que le graphe ne donne pas, c'est la garantie
+que le modèle regarde ce que l'explication montre -- et c'est cette garantie qu'il faut mesurer.

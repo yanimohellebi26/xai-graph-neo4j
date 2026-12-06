@@ -1,0 +1,230 @@
+\section{La structure du graphe change-t-elle la qualité des explications ? (étape 7)}
+\label{sec:structure}
+
+MovieLens ne donne qu'un point de fonctionnement. Pour savoir \emph{quelles} caractéristiques d'un
+graphe rendent ses prédictions faciles ou difficiles à expliquer, nous répétons l'expérience de la
+section~\ref{sec:movielens} sur des graphes dont la structure est contrôlée, de deux façons
+complémentaires.
+
+\subsection{Deux manières de faire varier la structure}
+
+\begin{sloppypar}
+\paragraph{Graphes synthétiques.} Le générateur (module \texttt{synthetic}) produit un graphe
+biparti utilisateur--objet à communautés plantées, avec un nœud d'attribut par communauté : le
+« genre » d'un objet, égal à sa communauté avec une probabilité imposée de 0{,}8 et tiré au hasard
+sinon. Chaque utilisateur aime en moyenne $\bar{d}$ objets ; une part $1 - \mu$ est tirée dans sa
+propre communauté, une part $\mu$ sans égard à la communauté, toujours avec une probabilité
+proportionnelle à une popularité en loi de puissance d'exposant $\alpha$ ; 20~\% de ses objets sont
+mis de côté comme cibles à prédire. La configuration de base compte 400 utilisateurs, 600 objets
+et 8 communautés, avec $\bar{d} = 20$, $\mu = 0{,}2$ et $\alpha = 0{,}8$. Elle est modifiée
+\textbf{un paramètre à la fois} :
+\end{sloppypar}
+\begin{itemize}
+  \item \textbf{densité} : $\bar{d} \in \{8, 12, 20, 40, 80\}$ ;
+  \item \textbf{structure communautaire} : $\mu$ de 0 (communautés parfaites) à 1 (aucune
+  structure), par les valeurs 0 ; 0{,}2 ; 0{,}5 ; 0{,}8 ; 1 ;
+  \item \textbf{bruit} : ajout à l'historique de relations aléatoires, de 0 à 1 par relation vraie ;
+  \item \textbf{hétérogénéité des degrés} : $\alpha \in \{0 ; 0{,}4 ; 0{,}8 ; 1{,}2\}$, de degrés
+  homogènes à quelques objets très populaires ;
+  \item \textbf{taille} : de 200 à 1\,600 utilisateurs, à degré moyen constant (le nombre d'objets
+  croît avec celui des utilisateurs).
+\end{itemize}
+La configuration de base figure dans chaque famille : cela fait \NbConfigsSynth{} configurations
+distinctes et, avec trois graines chacune, \NbGraphesSynth{} graphes. Sur chacun, le modèle
+transparent et la boîte noire sont réentraînés, puis les deux premières recommandations de chaque
+utilisateur de test sont expliquées et mesurées (\NbInstancesSynth{} prédictions au total). La
+boîte noire est ici la configuration \emph{hétérogène} de FastRP, qui lit aussi les arêtes
+d'attribut : les deux modèles disposent ainsi des mêmes arêtes.
+
+\paragraph{MovieLens modifié.} Pour vérifier que les tendances ne tiennent pas au générateur, nous
+transformons aussi le graphe réel : conservation d'une fraction aléatoire des relations
+\texttt{LIKES} (75, 50, 25~\%), ou ajout de relations \texttt{LIKES} aléatoires (25, 50,
+100~\% du nombre de relations existantes, vers des films tirés uniformément parmi ceux disponibles
+à la date de la relation). Les prédicteurs sont réentraînés sur chaque variante.
+
+\subsection{Résultats sur les graphes synthétiques}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{structure_synthetique_chemins}
+\caption{Modèle transparent : nécessité et suffisance selon la structure du graphe (moyenne et
+écart-type entre graines). Sous chaque valeur, le nombre effectif médian de chemins.}
+\label{fig:synth-chemins}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{structure_synthetique_fastrp}
+\caption{Boîte noire FastRP : mêmes mesures.}
+\label{fig:synth-fastrp}
+\end{figure}
+
+Les figures~\ref{fig:synth-chemins} et~\ref{fig:synth-fastrp} résument l'étude ; le
+tableau~\ref{tab:synthetique} en annexe donne les valeurs.
+
+\paragraph{Densité : l'effet le plus fort.} Quand le degré moyen passe de 8 à 80, le nombre
+effectif de chemins passe de \SynthNeffDensiteMinTransparent{} à \SynthNeffDensiteMaxTransparent{},
+et la nécessité de trois chemins s'effondre : de \SynthNecTopDensiteMinTransparent{} à
+\SynthNecTopDensiteMaxTransparent{} pour le modèle transparent, de \SynthNecTopDensiteMinFastrp{}
+à \SynthNecTopDensiteMaxFastrp{} pour la boîte noire. Leur suffisance baisse aussi
+(\SynthSufTopDensiteMinTransparent{} à \SynthSufTopDensiteMaxTransparent{} pour le modèle
+transparent). Les faisceaux résistent pour le modèle transparent (nécessité
+\SynthNecFaisceauxDensiteMinTransparent{} puis \SynthNecFaisceauxDensiteMaxTransparent{}) mais pas
+pour la boîte noire (\SynthNecFaisceauxDensiteMinFastrp{} puis
+\SynthNecFaisceauxDensiteMaxFastrp{}). Dans le même temps, les prédicteurs \emph{s'améliorent}
+(AUC de \SynthAucDensiteMinTransparent{} à \SynthAucDensiteMaxTransparent{}) : \textbf{dans cette
+famille, plus le graphe est dense, mieux on prédit et moins bien on explique par quelques
+chemins}.
+
+\paragraph{Structure communautaire.} Sans communautés ($\mu = 1$), les deux prédicteurs retombent au
+niveau de la popularité (AUC \SynthAucCommunautesMaxTransparent{} et
+\SynthAucCommunautesMaxFastrp{}, contre \SynthAucCommunautesMaxPopularite{} pour la popularité
+seule). Pour la boîte noire, conserver trois chemins ne restaure alors plus rien du score
+(suffisance \SynthSufTopCommunautesMaxFastrp{}, contre \SynthSufTopCommunautesMinFastrp{} avec des
+communautés parfaites), et trois faisceaux n'en restaurent que
+\SynthSufFaisceauxCommunautesMaxFastrp{} (contre \SynthSufFaisceauxCommunautesMinFastrp{}) :
+l'effet des chemins se répartit sur un grand nombre d'entre eux, sans qu'un petit groupe s'en
+détache. Pour le modèle transparent, c'est la nécessité des faisceaux qui chute
+(\SynthNecFaisceauxCommunautesMinTransparent{} à \SynthNecFaisceauxCommunautesMaxTransparent{}).
+Sans communautés, les films recommandés sont bien plus populaires (degré médian
+\SynthDegFilmCommunautesMaxTransparent{} contre \SynthDegFilmCommunautesMinTransparent{}) : trois
+faisceaux n'atteignent alors qu'une part plus faible de leurs amateurs, comme dans la famille
+« taille » ci-dessous.
+
+\paragraph{Bruit.} Les relations aléatoires dégradent surtout la suffisance des meilleurs chemins
+du modèle transparent (\SynthSufTopBruitMinTransparent{} à \SynthSufTopBruitMaxTransparent{}) et la
+qualité de la boîte noire (AUC \SynthAucBruitMinFastrp{} à \SynthAucBruitMaxFastrp{}). Le bruit
+augmente aussi la redondance, puisqu'il crée des chemins (\SynthNeffBruitMinTransparent{} à
+\SynthNeffBruitMaxTransparent{} chemins effectifs).
+
+\paragraph{Hétérogénéité des degrés.} Des degrés très inégaux rendent les meilleurs chemins plus
+suffisants pour le modèle transparent (\SynthSufTopHubsMinTransparent{} à
+\SynthSufTopHubsMaxTransparent{}) : quelques chemins passant par des objets rares concentrent le
+poids. En contrepartie, la nécessité de trois chemins quelconques baisse
+(\SynthNecAleaHubsMinTransparent{} à \SynthNecAleaHubsMaxTransparent{}), car les hubs multiplient
+les chemins de remplacement.
+
+\paragraph{Taille.} À degré moyen constant, un graphe plus grand dilue les faisceaux : leur nécessité
+passe de \SynthNecFaisceauxTailleMinTransparent{} à \SynthNecFaisceauxTailleMaxTransparent{}
+(transparent) et de \SynthNecFaisceauxTailleMinFastrp{} à \SynthNecFaisceauxTailleMaxFastrp{} (boîte
+noire) entre 200 et 1\,600 utilisateurs. Le nombre de films d'ancrage ne change presque pas, mais
+le film recommandé -- un des plus populaires -- a de plus en plus d'amateurs (degré médian
+\SynthDegFilmTailleMinTransparent{} puis \SynthDegFilmTailleMaxTransparent{}) : trois faisceaux
+n'en atteignent vraisemblablement qu'une part de plus en plus faible.
+
+\paragraph{Une remarque sur la référence aléatoire.} Sur ces graphes, trois chemins tirés au hasard
+sont souvent aussi nécessaires que les trois meilleurs, voire davantage : c'est le cas dans
+\SynthNbAleaSupTransparent{} des \NbConfigsSynth{} configurations pour le modèle transparent et
+dans \SynthNbAleaSupFastrp{} pour la boîte noire. Une explication possible est structurelle : la
+pénalité des hubs sélectionne des chemins passant par des nœuds peu connectés, dont les arêtes
+sont partagées avec peu d'autres chemins ; un chemin tiré au hasard passe plus souvent par un nœud
+très connecté, et le retirer coupe davantage de chemins. Les meilleurs chemins sont plus
+\emph{spécifiques} -- d'où leur suffisance pour un modèle qui pénalise les hubs -- et pour la même
+raison moins \emph{partagés}.
+
+\subsection{Une loi de redondance}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.95\textwidth]{loi_redondance}
+\caption{Nécessité et suffisance des trois meilleurs chemins en fonction du nombre effectif médian
+de chemins du graphe. Petits symboles : les \NbGraphesSynth{} graphes synthétiques ; grands
+symboles : MovieLens et ses variantes.}
+\label{fig:loi}
+\end{figure}
+
+La figure~\ref{fig:loi} place tous les graphes sur un même axe, le nombre effectif médian de
+chemins. La nécessité des trois meilleurs chemins décroît avec $\Neff$ pour les deux modèles. Dans
+la famille « densité », où $\Neff$ varie de deux ordres de grandeur toutes choses égales par
+ailleurs, la relation est bien décrite par une loi de puissance,
+\[
+\nec(\text{top-3}) \;\propto\; \Neff^{\,-b}, \qquad
+b = \LoiExposantDensiteTransparent \ \text{(transparent, } R^2 = \LoiRdeuxDensiteTransparent), \qquad
+b = \LoiExposantDensiteFastrp \ \text{(boîte noire, } R^2 = \LoiRdeuxDensiteFastrp).
+\]
+Cet ajustement porte sur quinze graphes (cinq degrés moyens, trois graines). Sur l'ensemble des
+\NbGraphesSynth{} graphes,
+la tendance demeure ($b = \LoiExposantTransparent$ et $\LoiExposantFastrp$) mais l'ajustement est
+bien moins bon ($R^2 = \LoiRdeuxTransparent$ et $\LoiRdeuxFastrp$) : à redondance égale, la
+structure communautaire et le bruit comptent aussi. $\Neff$ est donc l'indicateur le plus
+fortement associé à la nécessité, pas le seul facteur ; comme la densité modifie en même temps
+d'autres propriétés du graphe, ces mesures ne suffisent pas à l'isoler comme cause. La suffisance,
+elle, ne suit pas de loi simple.
+
+\subsection{MovieLens modifié}
+
+\input{tables/variantes}
+
+\paragraph{Moins dense : plus explicable, moins prévisible.} En ne conservant qu'un quart des
+relations \texttt{LIKES}, le nombre effectif médian de chemins tombe de \MlNeffBaseTransparent{} à
+\MlNeffDensiteQuartTransparent{}, et la nécessité des trois meilleurs chemins monte de
+\MlNecTopBaseTransparent{} à \MlNecTopDensiteQuartTransparent{} pour le modèle transparent
+(\MlNecTopBaseFastrp{} à \MlNecTopDensiteQuartFastrp{} pour la boîte noire), pendant que l'AUC
+baisse de \MlAucBaseTransparent{} à \MlAucDensiteQuartTransparent{}
+(tableau~\ref{tab:variantes}). Le graphe réel confirme le sens de variation observé sur les
+graphes synthétiques.
+
+\paragraph{Plus bruité : des explications plus « fidèles » et moins dignes de confiance.} Le
+résultat le plus instructif concerne le bruit. Avec autant de relations aléatoires que de
+relations vraies, la nécessité des trois meilleurs chemins du modèle transparent \emph{augmente}
+(de \MlNecTopBaseTransparent{} à \MlNecTopBruitEgalTransparent{}), alors que sa qualité prédictive
+baisse (AUC \MlAucBruitEgalTransparent{}). C'est que ses prédictions deviennent \emph{moins}
+redondantes : le nombre effectif médian de chemins tombe de \MlNeffBaseTransparent{} à
+\MlNeffBruitEgalTransparent{}, et \MlPartPeuRedondantBruitEgalTransparent{} des films recommandés
+ont moins de 30 chemins effectifs, contre \MlPartPeuRedondantBaseTransparent{} sans bruit. Le
+tableau~\ref{tab:bruit} montre d'où viennent ces chemins.
+
+\input{tables/bruit}
+
+Un film tiré au hasard est le plus souvent un film rare ; une relation aléatoire crée donc des
+chemins passant par un nœud de faible degré, auxquels la pénalité des hubs donne un poids élevé --
+plus encore quand ce film rare est relié au film recommandé par un réalisateur ou un acteur, qui
+n'ont eux-mêmes que quelques films : la part des chemins de contenu dans le score passe de
+\MlPartContenuBaseTransparent{} à \MlPartContenuBruitEgalTransparent{}.
+Avec 25~\% de relations aléatoires, \PureteCiteTopQuart{} des explications par les trois meilleurs
+chemins citent au moins une relation aléatoire, contre \PureteCiteAleaQuart{} pour trois chemins
+tirés au hasard ; les relations aléatoires forment \PuretePartTopQuart{} de leurs arêtes, pour
+\PureteBaseQuart{} de l'espace de recherche. Avec autant de relations aléatoires que de vraies,
+\PureteCiteTopEgal{} de ces explications en citent une. L'explication est \emph{fidèle} -- le modèle
+transparent s'appuie réellement sur ces chemins, c'est ce qui dégrade ses prédictions -- mais elle
+n'est pas \emph{plausible}. C'est une illustration concrète de l'écart entre expliquer le modèle
+et expliquer le phénomène, et d'un usage utile de l'explication : elle révèle ici que le
+prédicteur accorde trop de poids aux nœuds rares. Les voisins du film recommandé sont l'unité la
+moins contaminée (\PureteCiteVoisinsFilmQuart{} d'explications touchées) : les relations
+aléatoires atteignent rarement un film déjà populaire. Sur les graphes synthétiques, où le seul
+nœud de contenu est l'attribut de communauté et où aucun intermédiaire n'est rare, le bruit a
+l'effet inverse sur la redondance : il ajoute des chemins de remplacement.
+
+\subsection{Synthèse}
+
+\begin{table}[H]
+\centering\small
+\begin{tabularx}{\textwidth}{l X X}
+\toprule
+Caractéristique & Effet sur l'explication par chemins & Interprétation \\
+\midrule
+Densité, redondance & nécessité de trois chemins en baisse, à peu près en $\Neff^{-b}$ ;
+suffisance en baisse & des chemins de remplacement existent \\
+Communautés absentes & trois chemins ne restaurent plus le score de la boîte noire ; faisceaux
+moins nécessaires & les prédicteurs retombent au niveau de la popularité ; les films recommandés
+sont les plus populaires \\
+Bruit & suffisance en baisse sur les graphes synthétiques ; explications contaminées par les
+relations aléatoires sur MovieLens &
+la pénalité des hubs favorise les nœuds rares, donc les relations aléatoires \\
+Degrés hétérogènes & suffisance en hausse pour le modèle transparent ; nécessité en baisse &
+quelques chemins spécifiques concentrent le poids ; les hubs multiplient les chemins de
+remplacement \\
+Taille & faisceaux moins nécessaires & le film recommandé a plus d'amateurs ; trois faisceaux en
+atteignent sans doute une part plus faible \\
+\bottomrule
+\end{tabularx}
+\caption{Caractéristiques structurelles qui facilitent ou compliquent l'explication, sur les
+graphes étudiés.}
+\label{tab:synthese-structure}
+\end{table}
+
+Un graphe peu dense, à communautés marquées et peu bruité se prête à des explications par
+quelques chemins ; des degrés hétérogènes rendent ces chemins plus suffisants mais moins
+nécessaires. Un graphe dense ne s'y prête pas : il faut agréger. Or ajouter des relations vraies
+est aussi ce qui améliore la prédiction, sur les graphes synthétiques comme sur MovieLens
+(tableau~\ref{tab:variantes}) ; ce n'est plus le cas quand les relations ajoutées sont aléatoires.

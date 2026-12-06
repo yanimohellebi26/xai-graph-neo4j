@@ -1,0 +1,53 @@
+# Neo4j 5.26 (Community) + Graph Data Science pour le projet XAI-Graph.
+#
+#   1) charger le jeu "Recommendations" (une seule fois) :
+#        docker compose --profile init run --rm neo4j-load
+#   2) démarrer la base :
+#        docker compose up -d neo4j
+#   3) arrêter / supprimer :
+#        docker compose down          (ajouter -v pour supprimer aussi les données)
+#
+# Les ports sont volontairement décalés (17474 / 17687) et liés à 127.0.0.1
+# pour ne pas entrer en conflit avec une autre instance Neo4j locale.
+name: xai-graph
+
+services:
+  neo4j-load:
+    image: neo4j:5.26
+    profiles: ["init"]
+    volumes:
+      - xai_neo4j_data:/data
+      - ./data/recommendations-5.26.dump:/dumps/neo4j.dump:ro
+    command:
+      - neo4j-admin
+      - database
+      - load
+      - neo4j
+      - --from-path=/dumps
+      - --overwrite-destination=true
+
+  neo4j:
+    image: neo4j:5.26
+    container_name: xai-graph-neo4j
+    # Laisse à Neo4j le temps de s'arrêter proprement (point de contrôle) avant que Docker ne le tue.
+    stop_grace_period: 2m
+    ports:
+      - "127.0.0.1:17474:7474"
+      - "127.0.0.1:17687:7687"
+    environment:
+      NEO4J_AUTH: "neo4j/${NEO4J_PASSWORD:?definir NEO4J_PASSWORD dans le fichier .env}"
+      NEO4J_PLUGINS: '["graph-data-science"]'
+      NEO4J_dbms_security_procedures_unrestricted: "gds.*"
+      NEO4J_server_memory_heap_initial__size: "1G"
+      NEO4J_server_memory_heap_max__size: "2G"
+      NEO4J_server_memory_pagecache_size: "512M"
+    volumes:
+      - xai_neo4j_data:/data
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q --spider http://localhost:7474 || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+
+volumes:
+  xai_neo4j_data:

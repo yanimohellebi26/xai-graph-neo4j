@@ -1,0 +1,35 @@
+\begin{table}[H]
+\centering\footnotesize
+\setlength{\tabcolsep}{4pt}
+\resizebox{\ifdim\width>\linewidth\linewidth\else\width\fi}{!}{%
+\begin{tabular}{l rrc rrc}
+\toprule
+ & \multicolumn{3}{c}{Transparent} & \multicolumn{3}{c}{Boîte noire FastRP} \\
+\cmidrule(lr){2-4}\cmidrule(lr){5-7}
+Mesure & graine 0 & moyenne & étendue & graine 0 & moyenne & étendue \\
+\midrule
+AUC de test & 0{,}866 & 0{,}866 & 0{,}865 -- 0{,}867 & 0{,}841 & 0{,}846 & 0{,}841 -- 0{,}853 \\
+Prédictions expliquées communes avec l'étude principale & -- & 97~\% & 93~\% -- 99~\% & -- & 33~\% & 22~\% -- 44~\% \\
+$\Neff$ médian des prédictions expliquées & 389 & 387 & 376 -- 394 & 217 & 238 & 196 -- 312 \\
+\addlinespace
+Nécessité, 3 chemins aléatoires & 0{,}06 & 0{,}06 & 0{,}05 -- 0{,}06 & 0{,}03 & 0{,}02 & 0{,}01 -- 0{,}03 \\
+Nécessité, top-3 chemins & 0{,}18 & 0{,}17 & 0{,}12 -- 0{,}20 & 0{,}03 & 0{,}02 & 0{,}02 -- 0{,}03 \\
+Suffisance, top-3 chemins & 0{,}98 & 0{,}98 & 0{,}90 -- 1{,}03 & 0{,}29 & 0{,}28 & 0{,}26 -- 0{,}29 \\
+Bascule, top-3 chemins & 15~\% & 15~\% & 10~\% -- 18~\% & 3~\% & 2~\% & 2~\% -- 4~\% \\
+Maintien, top-3 chemins & 38~\% & 38~\% & 37~\% -- 39~\% & 0~\% & 1~\% & 0~\% -- 1~\% \\
+Nécessité, 3 voisins de l'utilisateur & 0{,}23 & 0{,}22 & 0{,}18 -- 0{,}24 & 0{,}04 & 0{,}03 & 0{,}02 -- 0{,}04 \\
+\addlinespace
+Bascule, 1 faisceau & 73~\% & 73~\% & 71~\% -- 73~\% & 60~\% & 62~\% & 59~\% -- 68~\% \\
+Nécessité, 3 faisceaux & 0{,}79 & 0{,}79 & 0{,}78 -- 0{,}80 & 0{,}28 & 0{,}27 & 0{,}25 -- 0{,}28 \\
+Suffisance, 3 faisceaux & 1{,}63 & 1{,}63 & 1{,}61 -- 1{,}65 & 0{,}81 & 0{,}77 & 0{,}75 -- 0{,}81 \\
+Bascule, 3 faisceaux & 99~\% & 99~\% & 98~\% -- 99~\% & 97~\% & 96~\% & 94~\% -- 97~\% \\
+Maintien, 3 faisceaux & 89~\% & 89~\% & 89~\% -- 91~\% & 70~\% & 66~\% & 58~\% -- 73~\% \\
+\addlinespace
+Nécessité, 1 méta-chemin & 0{,}98 & 0{,}98 & 0{,}97 -- 0{,}98 & 0{,}99 & 0{,}98 & 0{,}97 -- 0{,}99 \\
+Bascule, 1 méta-chemin & 99~\% & 99~\% & 99~\% -- 99~\% & 100~\% & 100~\% & 99~\% -- 100~\% \\
+Maintien, 1 méta-chemin & 98~\% & 99~\% & 98~\% -- 99~\% & 100~\% & 99~\% & 98~\% -- 100~\% \\
+\bottomrule
+\end{tabular}}
+\caption{Robustesse aux tirages aléatoires : les deux prédicteurs sont réappris avec 5 graines (tirage des exemples négatifs d'apprentissage ; projection aléatoire de FastRP), puis les trois premières recommandations de chaque utilisateur de test sont expliquées. La graine 0 est celle de l'étude principale. Étendue : plus petite et plus grande valeur entre graines. Coefficients du modèle transparent selon la graine : chemins collaboratifs de 0{,}59 à 0{,}63, par réalisateur de 0{,}14 à 0{,}19, par acteur de 0{,}06 à 0{,}08.}
+\label{tab:graines}
+\end{table}

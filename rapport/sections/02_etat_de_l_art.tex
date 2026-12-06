@@ -1,0 +1,102 @@
+\section{État de l'art}
+\label{sec:etat}
+
+Cette section résume les travaux lus pour le projet ; les fiches de lecture détaillées (méthode,
+protocole, résultats, citations) sont dans le dossier \texttt{docs/etat\_de\_l\_art/}.
+
+\subsection{Expliquer un modèle sur graphe}
+
+Les méthodes d'explication des réseaux de neurones sur graphes (GNN) sont classées par
+\citet{yuan2022survey} en approches par gradient, par perturbation, par décomposition et par modèle
+de substitution. \textbf{GNNExplainer} \citep{ying2019gnnexplainer} apprend, pour chaque prédiction,
+un masque sur les arêtes qui maximise l'information mutuelle avec la prédiction ;
+\textbf{PGExplainer} \citep{luo2020pgexplainer} entraîne un réseau qui produit ces masques pour
+toutes les instances ; \textbf{SubgraphX} \citep{yuan2021subgraphx} cherche un sous-graphe connexe
+par recherche arborescente et valeurs de Shapley. Les explications \textbf{contrefactuelles}
+cherchent au contraire le plus petit ensemble d'arêtes dont le retrait change la prédiction
+\citep{lucic2022cfgnnexplainer} ; \citet{tan2022cf2} combinent les deux points de vue et
+définissent la probabilité de \emph{nécessité} (la prédiction change quand on retire l'explication)
+et de \emph{suffisance} (l'explication seule redonne la prédiction).
+
+\subsection{Évaluer une explication}
+
+\paragraph{Fidélité.} Le survey de \citet{yuan2022survey} définit $\fidp$ comme la baisse de la
+prédiction quand on retire les éléments jugés importants, et $\fidm$ comme la baisse quand on ne
+garde qu'eux. \textbf{GraphFramEx} \citep{amara2022graphframex} les combine en un \emph{score de
+caractérisation}, moyenne harmonique pondérée de $\fidp$ et $1-\fidm$, et distingue l'explication
+du \emph{phénomène} (l'étiquette réelle) de celle du \emph{modèle} (ce qu'il a prédit). Ses auteurs
+observent que la plupart des méthodes obtiennent un $\fidm$ proche de 0 mais que très peu
+dépassent $\fidp = 0{,}6$, et qu'aucune méthode ne domine sur tous les jeux : une heuristique
+structurelle (PageRank personnalisé) gagne sur les graphes synthétiques, les méthodes à gradient
+sur les graphes réels.
+
+\paragraph{Le problème du décalage de distribution.} Retirer un sous-graphe produit un graphe que
+le modèle n'a jamais vu à l'entraînement ; la baisse de score peut venir de ce décalage plutôt que
+du retrait de la vraie raison \citep{hooker2019roar,hase2021ood}. \citet{zheng2024robustfidelity}
+montrent que $\fidp$ et $\fidm$ peuvent alors classer une mauvaise explication devant la bonne, et
+proposent des versions \emph{robustes} où l'on ne retire qu'une fraction aléatoire $\alpha_1$ des
+arêtes de l'explication, ou où l'on conserve une fraction $\alpha_2$ du reste (valeurs conseillées :
+$\alpha_1 = 0{,}1$, $\alpha_2 = 0{,}9$). \textbf{GInX-Eval} \citep{amara2023ginxeval} réentraîne le
+modèle après retrait des arêtes et conclut que plusieurs méthodes populaires ne font pas mieux
+qu'un tirage aléatoire.
+
+\paragraph{Stabilité et vérité terrain.} \textbf{GNNX-Bench} \citep{kosan2024gnnxbench} mesure la
+stabilité par l'indice de Jaccard entre explications avant et après ajout de bruit : toutes les
+méthodes se dégradent, davantage sur le jeu le plus dense. \textbf{GraphXAI}
+\citep{agarwal2023graphxai} fournit un générateur de graphes synthétiques à explications de
+référence, dont on peut faire varier taille, degrés et homophilie. Aucun de ces bancs d'essai ne
+porte sur la prédiction de liens.
+
+\subsection{Expliquer une prédiction de lien ou une recommandation}
+
+\textbf{PaGE-Link} \citep{zhang2023pagelink} est le travail le plus proche du sujet : pour un GNN
+hétérogène, il apprend un masque d'arêtes puis extrait les plus courts chemins entre les deux
+nœuds, avec un coût qui pénalise les nœuds de fort degré. Ses auteurs rapportent que
+78{,}79~\% des évaluations humaines préfèrent ces chemins aux masques de GNNExplainer et PGExplainer ;
+leur évaluation quantitative compare les explications à des motifs de référence injectés dans le
+graphe, non à ce que le modèle calcule. \textbf{Power-Link} \citep{chang2024powerlink} poursuit
+cette voie pour la complétion de graphes de connaissances et mesure, lui, la fidélité de ses
+chemins ($\fidp$ et $\fidm$). \textbf{Kelpie} \citep{rossi2022kelpie} explique les
+modèles à plongements par les faits d'entraînement \emph{nécessaires} ou \emph{suffisants}, vérifiés
+par réentraînement. En recommandation, \textbf{PGPR} \citep{xian2019pgpr} et \textbf{CAFE}
+\citep{xian2020cafe} produisent le chemin qui a mené à l'objet recommandé, mais n'évaluent que la
+précision de la recommandation. \textbf{PRINCE} \citep{ghazimatin2020prince} définit une explication
+contrefactuelle comme un ensemble minimal d'actions de l'utilisateur dont le retrait change la
+recommandation. \citet{balloccu2022post} mesurent des propriétés des chemins (récence, popularité de
+l'entité partagée, diversité), et \citet{plakaridi2025summaries} résument un ensemble de chemins
+en un sous-graphe plus compact. \citet{guo2022kgsurvey} classent les recommandeurs à graphes de
+connaissances en méthodes par plongements, par chemins et par propagation, les méthodes par chemins
+étant celles qui se prêtent le plus directement à l'explication ; \citet{zhang2020explainable}
+soulignent l'absence de mesure hors ligne reconnue de la qualité d'une
+explication. \citet{borile2023evaluating} adaptent les courbes d'insertion et de suppression à la
+prédiction de liens et montrent que le choix du décodeur change la qualité des explications.
+
+\subsection{Prédire un lien à partir de la structure}
+
+Les indices locaux classiques comptent les voisins communs en pénalisant les voisins très
+connectés : Adamic-Adar ($1/\log k$) \citep{adamic2003friends,libennowell2007link} et allocation de
+ressources ($1/k$) \citep{zhou2009predicting}. Dans un graphe biparti, deux nœuds de classes
+différentes n'ont aucun voisin commun : la structure pertinente est le chemin de longueur~3
+\citep{daminelli2015common,kovacs2019network}. \textbf{FastRP} \citep{chen2019fastrp}, disponible
+dans Neo4j GDS \citep{neo4jgds}, calcule des plongements en propageant une projection aléatoire le
+long des arêtes.
+
+\subsection{Compréhensibilité}
+
+Pour \citet{miller2019explanation}, une bonne explication est contrastive, \emph{sélective} (une ou
+deux causes) et sociale. \citet{doshivelez2017towards} distinguent l'évaluation avec utilisateurs de
+l'évaluation par substituts formels, seule possible ici. La limite d'environ sept éléments de la
+mémoire immédiate \citep{miller1956magical} sert souvent de borne de lisibilité \citep{rudin2019stop}.
+Nous n'avons trouvé aucune expérience contrôlée reliant le nombre de chemins présentés à la
+compréhension.
+
+\subsection{Positionnement}
+
+Trois manques ressortent. (i) Les bancs d'essai de fidélité présentés plus haut ne portent pas sur
+la prédiction de liens ; pour celle-ci, les travaux sur les chemins explicatifs mesurent rarement
+la fidélité au modèle (Power-Link fait exception) et, à notre connaissance, aucun ne compare
+plusieurs unités d'explication dans un même protocole. (ii) L'effet de la
+structure du graphe est rarement isolé. (iii) La nécessité et la suffisance sont étudiées
+séparément de la lisibilité. Ce projet mesure nécessité, suffisance, stabilité et coût de plusieurs
+unités d'explication (arête, chemin, faisceau, méta-chemin), pour deux prédicteurs, en faisant
+varier la structure du graphe.

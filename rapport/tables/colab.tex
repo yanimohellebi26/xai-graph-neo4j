@@ -1,0 +1,39 @@
+\begin{table}[H]
+\centering\small
+\resizebox{\ifdim\width>\linewidth\linewidth\else\width\fi}{!}{%
+\begin{tabular}{lrr}
+\toprule
+ & Protocole complet (local) & Profil réduit (Colab) \\
+\midrule
+Utilisateurs de test expliqués par modèle & 133 & 40 \\
+Prédictions expliquées par modèle & 399 & 80 \\
+Empreinte des tables exportées de Neo4j & \texttt{c896391f592d07c8} & \texttt{c896391f592d07c8} \\
+\midrule
+AUC de test, transparent & 0{,}866 & 0{,}866 \\
+AUC de test, FastRP & 0{,}841 & 0{,}841 \\
+$\Neff$ médian (transparent) & 389 & 418 \\
+\midrule
+Nécessité, 3 chemins aléatoires (transparent) & 0{,}05 & 0{,}05 \\
+Nécessité, top-3 chemins (transparent) & 0{,}18 & 0{,}19 \\
+Suffisance, top-3 chemins (transparent) & 0{,}98 & 1{,}00 \\
+Nécessité, 3 faisceaux (transparent) & 0{,}79 & 0{,}79 \\
+Nécessité, 3 chemins aléatoires (FastRP) & 0{,}03 & 0{,}02 \\
+Nécessité, top-3 chemins (FastRP) & 0{,}03 & 0{,}02 \\
+Suffisance, top-3 chemins (FastRP) & 0{,}29 & 0{,}28 \\
+Nécessité, 3 faisceaux (FastRP) & 0{,}28 & 0{,}26 \\
+\midrule
+Réussite, 3 chemins (transparent) & 14{,}3~\% & 15{,}0~\% \\
+Réussite, 3 faisceaux (transparent) & 88{,}2~\% & 88{,}8~\% \\
+Réussite, règle hybride (transparent) & 100{,}0~\% & 100{,}0~\% \\
+Réussite, 3 chemins (FastRP) & 0{,}0~\% & 0{,}0~\% \\
+Réussite, 3 faisceaux (FastRP) & 68{,}7~\% & 72{,}5~\% \\
+Réussite, règle hybride (FastRP) & 100{,}0~\% & 100{,}0~\% \\
+Appels au modèle, règle hybride (FastRP) & 6 & 6 \\
+\midrule
+Cypher et Python identiques (prédictions vérifiées) & oui (15) & oui (5) \\
+Règle dans Neo4j identique à la règle en mémoire & 100~\% (20) & 100~\% (6) \\
+\bottomrule
+\end{tabular}}
+\caption{Exécution du notebook sur Google Colab (8 cœurs, 27 minutes, Neo4j 5.26.27 et GDS 2.13.10 installés dans la machine Colab), comparée aux résultats du rapport. Critère décisionnel pour les règles.}
+\label{tab:colab}
+\end{table}

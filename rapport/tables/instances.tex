@@ -1,0 +1,23 @@
+\begin{table}[H]
+\centering\small
+\resizebox{\ifdim\width>\linewidth\linewidth\else\width\fi}{!}{%
+\begin{tabular}{lrrr}
+\toprule
+ & Transparent & FastRP & FastRP hétérogène \\
+\midrule
+Prédictions expliquées & 399 & 399 & 399 \\
+dont vraies positives & 5~\% & 8~\% & 9~\% \\
+Chemins entre $u$ et $m$ : médiane & 1\,223 & 707 & 682 \\
+\quad 9\textsuperscript{e} décile & 2\,903 & 1\,799 & 1\,687 \\
+$\Neff$ : médiane & 389 & 217 & 205 \\
+\quad 1\textsuperscript{er} décile & 4 & 74 & 69 \\
+Arêtes de $\C(u,m)$ : médiane & 1\,449 & 845 & 801 \\
+Films d'ancrage $m_1$ : médiane & 42 & 42 & 42 \\
+Probabilité prédite : médiane & 0{,}71 & 0{,}99 & 0{,}98 \\
+Probabilité sans les chemins, sur $\G \setminus \C$ : médiane & 0{,}14 & 0{,}02 & 0{,}03 \\
+Sortie du top 10 sans les chemins & 100{,}0~\% & 99{,}8~\% & 100{,}0~\% \\
+\bottomrule
+\end{tabular}}
+\caption{Portrait des prédictions expliquées : les trois premières recommandations de chaque utilisateur de test.}
+\label{tab:instances}
+\end{table}

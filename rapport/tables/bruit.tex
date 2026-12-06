@@ -1,0 +1,18 @@
+\begin{table}[H]
+\centering\footnotesize
+\setlength{\tabcolsep}{4pt}
+\resizebox{\ifdim\width>\linewidth\linewidth\else\width\fi}{!}{%
+\begin{tabular}{lr rrrrr rrrrr}
+\toprule
+ & & \multicolumn{5}{c}{Explications citant au moins une arête de bruit} & \multicolumn{5}{c}{Part d'arêtes de bruit dans l'explication} \\
+\cmidrule(lr){3-7}\cmidrule(lr){8-12}
+Bruit & Base & Aléa. & Top-3 & Voisins $u$ & Voisins $m$ & Faisc. & Aléa. & Top-3 & Voisins $u$ & Voisins $m$ & Faisc. \\
+\midrule
++25~\% & 3{,}8~\% & 24~\% & 61~\% & 17~\% & 3~\% & 90~\% & 3{,}8~\% & 13{,}0~\% & 7{,}3~\% & 1{,}2~\% & 2{,}3~\% \\
++50~\% & 9{,}4~\% & 55~\% & 84~\% & 42~\% & 17~\% & 94~\% & 10{,}5~\% & 26{,}4~\% & 19{,}9~\% & 7{,}0~\% & 7{,}4~\% \\
++100~\% & 19{,}4~\% & 76~\% & 95~\% & 73~\% & 24~\% & 98~\% & 18{,}9~\% & 34{,}3~\% & 43{,}9~\% & 10{,}9~\% & 16{,}8~\% \\
+\bottomrule
+\end{tabular}}
+\caption{Les explications reposent-elles sur les relations aléatoires ajoutées à MovieLens ? Modèle transparent réentraîné, explications de taille 3. Base : part d'arêtes de bruit dans l'espace de recherche $\C(u,m)$.}
+\label{tab:bruit}
+\end{table}

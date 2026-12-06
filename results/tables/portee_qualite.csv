@@ -1,0 +1,5 @@
+variante,predicteur,split,utilisateurs,auc_global,ap_global,auc,hit@10,recall@10,ndcg@10,mrr,auc_aime_vs_non_aime
+"portee 2 (poids 1,1)","portee 2 (poids 1,1)",test,133,0.823,0.3821,0.8515,0.3083,0.0519,0.0536,0.1132,0.5531
+"portee 3 (poids 1,1,1)","portee 3 (poids 1,1,1)",test,133,0.8399,0.4081,0.8722,0.2707,0.0524,0.0625,0.142,0.5534
+"portee 3 (poids 0,1,1)","portee 3 (poids 0,1,1)",test,133,0.841,0.4194,0.8856,0.3459,0.0664,0.0833,0.1894,0.5544
+"portee 4 (poids 1,1,1,1)","portee 4 (poids 1,1,1,1)",test,133,0.8387,0.4169,0.8768,0.3083,0.0552,0.0628,0.1307,0.5698

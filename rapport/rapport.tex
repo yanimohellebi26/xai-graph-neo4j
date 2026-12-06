@@ -1,0 +1,103 @@
+﻿\documentclass[11pt,a4paper]{article}
+% Compilation : tectonic rapport.tex (XeTeX), ou pdflatex + bibtex.
+\usepackage{iftex}
+\ifPDFTeX
+  \usepackage[T1]{fontenc}
+  \usepackage[utf8]{inputenc}
+  \usepackage{lmodern}
+\else
+  \usepackage{fontspec}
+\fi
+\usepackage[french]{babel}
+\usepackage[margin=2.3cm]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{tabularx}
+\usepackage{xcolor}
+\usepackage{listings}
+\usepackage{caption}
+\usepackage{enumitem}
+\usepackage{float}
+\usepackage{microtype}
+\usepackage[numbers,sort&compress]{natbib}
+\usepackage[colorlinks=true,linkcolor=blue!45!black,citecolor=blue!45!black,urlcolor=blue!45!black]{hyperref}
+
+\graphicspath{{figures/}}
+\setlist{nosep,leftmargin=1.6em}
+\captionsetup{font=small,labelfont=bf}
+\setlength{\parskip}{0.45em}
+\setlength{\parindent}{0pt}
+\renewcommand{\arraystretch}{1.12}
+
+\definecolor{codebg}{gray}{0.96}
+\definecolor{codekw}{rgb}{0.05,0.25,0.55}
+\definecolor{codecm}{rgb}{0.35,0.45,0.35}
+\lstdefinelanguage{Cypher}{
+  morekeywords={MATCH,OPTIONAL,WHERE,WITH,RETURN,ORDER,BY,DESC,ASC,LIMIT,CALL,YIELD,UNION,ALL,UNWIND,AS,AND,OR,NOT,IN,
+    CREATE,MERGE,SET,DELETE,CONSTRAINT,INDEX,FOR,REQUIRE,IS,UNIQUE,IF,EXISTS,COUNT,CASE,WHEN,THEN,ELSE,END,DISTINCT,ON},
+  sensitive=true, morecomment=[l]{//}, morestring=[b]', morestring=[b]"}
+\lstset{language=Cypher,basicstyle=\ttfamily\footnotesize,keywordstyle=\color{codekw}\bfseries,
+  commentstyle=\color{codecm}\itshape,backgroundcolor=\color{codebg},frame=single,rulecolor=\color{black!20},
+  breaklines=true,columns=fullflexible,keepspaces=true,showstringspaces=false,xleftmargin=0.4em,xrightmargin=0.4em,
+  literate={é}{{\'e}}1 {è}{{\`e}}1 {à}{{\`a}}1 {ê}{{\^e}}1 {ù}{{\`u}}1 {ç}{{\c{c}}}1 {î}{{\^i}}1 {ô}{{\^o}}1 {É}{{\'E}}1 {≥}{{$\geq$}}1}
+
+% Notations
+\newcommand{\Neff}{N_{\mathrm{eff}}}
+\newcommand{\nec}{\mathrm{Nec}}
+\newcommand{\suf}{\mathrm{Suf}}
+\newcommand{\fidp}{\mathrm{Fid}_{+}}
+\newcommand{\fidm}{\mathrm{Fid}_{-}}
+\newcommand{\G}{\mathcal{G}}
+\newcommand{\C}{\mathcal{C}}
+\newcommand{\Sx}{\mathcal{S}}
+
+% Nombres issus des résultats (fichier généré par tools/make_report_tables.py)
+\input{tables/nombres}
+
+% Page de titre. Pour y faire figurer les auteurs, écrire leurs noms entre les accolades de \Auteurs ;
+% tant que la commande est vide, seules les deux lignes suivantes sont imprimées.
+\newcommand{\Auteurs}{Yani Mohellebi}
+\newcommand{\Cadre}{Projet de bases de données orientées graphes}
+\newcommand{\Etablissement}{Université Paris Dauphine -- PSL}
+% Le test est fait ici et non dans \author : \maketitle compose les auteurs dans un tableau.
+\if\relax\detokenize\expandafter{\Auteurs}\relax
+  \newcommand{\BlocAuteurs}{\Cadre\\ \Etablissement}
+\else
+  \newcommand{\BlocAuteurs}{\Auteurs\\[0.4em] \Cadre\\ \Etablissement}
+\fi
+
+\title{\textbf{Peut-on expliquer une prédiction à partir d'un graphe ?}\\[0.4em]
+\large Fidélité, compacité et redondance des explications par chemins\\ sur un Property Graph Neo4j (Sujet 5)}
+\author{\BlocAuteurs}
+\date{Décembre 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+\input{sections/00_resume}
+\end{abstract}
+
+\tableofcontents
+\newpage
+
+\input{sections/01_introduction}
+\input{sections/02_etat_de_l_art}
+\input{sections/03_donnees_et_graphe}
+\input{sections/04_prediction}
+\input{sections/05_explication}
+\input{sections/06_qualite}
+\input{sections/07_experience_movielens}
+\input{sections/08_structure}
+\input{sections/09_regle}
+\input{sections/10_discussion}
+
+\bibliographystyle{unsrtnat}
+\bibliography{references}
+
+\appendix
+\input{sections/11_annexes}
+
+\end{document}

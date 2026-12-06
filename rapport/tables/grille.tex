@@ -1,0 +1,32 @@
+\begin{table}[H]
+\centering\footnotesize
+\resizebox{\ifdim\width>\linewidth\linewidth\else\width\fi}{!}{%
+\begin{tabular}{llllrrrrl}
+\toprule
+Poids d'itération & $\gamma$ & Relations & Degrés & $C$ & AUC & AP & Hit@10 & Retenue \\
+\midrule
+(0, 1, 1) & 0{,}5 & \texttt{LIKES} seules & oui & 10{,}00 & 0{,}8661 & 0{,}462 & 0{,}359 & FastRP \\
+(0, 1, 1) & 0{,}5 & contenu pondéré à 0{,}25 & oui & 10{,}00 & 0{,}8651 & 0{,}474 & 0{,}376 & FastRP hétérogène \\
+(1, 1, 1, 1) & 0{,}5 & \texttt{LIKES} seules & oui & 10{,}00 & 0{,}8641 & 0{,}458 & 0{,}316 &  \\
+(1, 1, 1, 1) & 0{,}5 & contenu pondéré à 0{,}25 & oui & 1{,}00 & 0{,}8637 & 0{,}479 & 0{,}333 &  \\
+(1, 1, 1) & 0{,}5 & \texttt{LIKES} seules & oui & 1{,}00 & 0{,}8627 & 0{,}466 & 0{,}299 &  \\
+(0, 1, 1) & 0{,}0 & \texttt{LIKES} seules & oui & 1{,}00 & 0{,}8619 & 0{,}469 & 0{,}359 &  \\
+(1, 1, 1, 1) & 0{,}0 & \texttt{LIKES} seules & oui & 1{,}00 & 0{,}8600 & 0{,}458 & 0{,}316 &  \\
+(1, 1, 1) & 0{,}5 & contenu pondéré à 0{,}25 & oui & 1{,}00 & 0{,}8593 & 0{,}477 & 0{,}291 &  \\
+(1, 1, 1) & 0{,}0 & \texttt{LIKES} seules & oui & 0{,}10 & 0{,}8538 & 0{,}456 & 0{,}333 &  \\
+(1, 1, 1, 1) & 0{,}0 & contenu pondéré à 0{,}25 & oui & 0{,}10 & 0{,}8527 & 0{,}465 & 0{,}350 &  \\
+(0, 1, 1) & 0{,}0 & contenu pondéré à 0{,}25 & oui & 0{,}10 & 0{,}8515 & 0{,}465 & 0{,}333 &  \\
+(1, 1, 1, 1) & 0{,}5 & toutes, poids 1 & oui & 10{,}00 & 0{,}8499 & 0{,}475 & 0{,}410 &  \\
+(0, 1, 1) & 0{,}5 & toutes, poids 1 & oui & 1{,}00 & 0{,}8455 & 0{,}463 & 0{,}427 &  \\
+(1, 1, 1) & 0{,}5 & toutes, poids 1 & oui & 1{,}00 & 0{,}8450 & 0{,}457 & 0{,}359 &  \\
+(1, 1, 1) & 0{,}0 & contenu pondéré à 0{,}25 & oui & 10{,}00 & 0{,}8429 & 0{,}453 & 0{,}342 &  \\
+(1, 1, 1, 1) & 0{,}0 & toutes, poids 1 & oui & 1{,}00 & 0{,}8406 & 0{,}461 & 0{,}385 &  \\
+(0, 1, 1) & 0{,}0 & toutes, poids 1 & oui & 10{,}00 & 0{,}8396 & 0{,}454 & 0{,}342 &  \\
+(1, 1, 1) & 0{,}0 & toutes, poids 1 & oui & 10{,}00 & 0{,}8315 & 0{,}445 & 0{,}376 &  \\
+(1, 1, 1) & 0{,}0 & contenu pondéré à 0{,}25 & non & 0{,}10 & 0{,}8230 & 0{,}427 & 0{,}291 &  \\
+(1, 1, 1) & 0{,}0 & toutes, poids 1 & non & 0{,}10 & 0{,}8063 & 0{,}415 & 0{,}299 &  \\
+\bottomrule
+\end{tabular}}
+\caption{Grille de sélection de la boîte noire, évaluée sur les utilisateurs de validation (meilleure régularisation $C$ de chaque configuration, dimension 128). La dernière colonne indique les deux configurations conservées : la meilleure parmi celles qui ne lisent que les relations \texttt{LIKES}, et la meilleure parmi celles qui lisent aussi les relations de contenu.}
+\label{tab:grille}
+\end{table}

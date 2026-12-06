@@ -1,0 +1,115 @@
+\section{Reproduire les résultats}
+\label{sec:reproduction}
+
+\paragraph{Contenu du dépôt.}
+\begin{description}[leftmargin=1.2em,style=nextline]
+  \item[\texttt{cypher/}] six fichiers : schéma, protocole temporel, statistiques et contrôles,
+  prédicteur transparent, requêtes d'explication, requêtes GDS. Les requêtes sont nommées
+  (\texttt{// @name: ...}) et chargées par le code Python.
+  \item[\texttt{src/xaigraph/}] la bibliothèque : graphe temporel et instantanés, énumération des
+  chemins, prédicteurs, explicateurs, mesures, protocole expérimental, générateur synthétique,
+  règles, exécution dans Neo4j (\texttt{cypher\_xai}), vérifications, analyse et figures.
+  \item[\texttt{scripts/}] un point d'entrée par étape (\texttt{01\_graphe} à
+  \texttt{08\_regle\_neo4j}).
+  \item[\texttt{tests/}] tests unitaires : les calculs vectorisés sont comparés à une énumération
+  naïve sur de petits graphes.
+  \item[\texttt{notebooks/}] le notebook Colab autonome.
+  \item[\texttt{results/}] résultats bruts (une ligne par explication évaluée), tableaux, figures,
+  et \texttt{resume.json}.
+  \item[\texttt{docs/etat\_de\_l\_art/}] fiches de lecture.
+  \item[\texttt{tools/}] génération du notebook, et des tableaux et nombres de ce rapport.
+\end{description}
+
+\paragraph{En local} (Docker pour Neo4j, Python 3.12) :
+\begin{lstlisting}[language={}]
+docker compose --profile init run --rm neo4j-load     # charge le jeu Recommendations
+docker compose up -d neo4j                            # Neo4j 5.26 + GDS
+python scripts/01_graphe.py                           # schema, protocole temporel, export
+python -m pytest tests -q
+python scripts/02_predicteurs.py                      # etape 3
+python scripts/03_explications.py                     # etapes 4 a 6 (test)
+python scripts/03_explications.py --split valid --light
+python scripts/04_structure.py synthetic              # etape 7
+python scripts/04_structure.py movielens
+python scripts/05_complements.py importance           # puis : portee, bruit, graines
+python scripts/06_verification_neo4j.py               # Cypher et GDS contre Python
+python scripts/07_analyse.py                          # tableaux, figures, resume.json
+python scripts/08_regle_neo4j.py                      # etape 8 : regle verifiee dans Neo4j
+python tools/make_report_tables.py                    # tableaux et nombres du rapport
+\end{lstlisting}
+Avec douze processus, l'ensemble a demandé environ deux heures sur notre machine ; les étapes les
+plus longues sont l'expérience sur MovieLens (27 minutes pour les utilisateurs de test), les
+variantes de MovieLens (24 minutes) et les graphes synthétiques (20 minutes). \textbf{Les durées
+d'exécution mises à part, tous les nombres cités dans ce rapport sont produits par la dernière
+commande} à
+partir des fichiers de \texttt{results/} : aucun n'est saisi à la main. Le même programme vérifie
+aussi plusieurs affirmations qualitatives du texte (par exemple « la règle hybride réussit pour
+toutes les prédictions de test ») et signale celles que de nouveaux résultats contrediraient.
+
+\begin{sloppypar}
+\paragraph{Même graphe, mêmes arêtes.} Les identifiants d'arêtes du graphe en mémoire suivent
+l'ordre des lignes renvoyées par Neo4j, et les mesures tirées au hasard (stabilité, fidélité
+robuste) en dépendent. Le script \texttt{01\_graphe.py} enregistre donc une empreinte des tables
+exportées, qui vaut \EmpreinteExport{} pour ce rapport : deux exports de même empreinte donnent le
+même graphe, arête pour arête. Relancer le script sur la même base redonne cette empreinte.
+\end{sloppypar}
+
+\paragraph{Sur Google Colab.} Le notebook \texttt{notebooks/XAI\_Graph\_Colab.ipynb} ne dépend
+d'aucun fichier externe : il installe Neo4j Community et le plugin GDS dans la machine Colab,
+charge le jeu de données, recrée la bibliothèque, puis exécute les huit étapes. Son profil par
+défaut est réduit (moins d'utilisateurs, moins de graphes synthétiques, grilles réduites) ; un
+profil complet lance le protocole du rapport, que nous n'avons exécuté qu'en local, par les
+scripts ci-dessus.
+
+\IfFileExists{tables/colab.tex}{%
+\paragraph{Exécution réalisée.} Le notebook a été exécuté de bout en bout sur une machine Colab à
+\ColabCoeurs{} cœurs, en profil réduit (\ColabUtilisateurs{} utilisateurs de test par modèle, deux
+recommandations par utilisateur, grilles réduites), en \ColabMinutes{} minutes.
+\ColabPhraseExport{} Le tableau~\ref{tab:colab} compare ses résultats à ceux du protocole complet,
+obtenus en local : les prédicteurs y obtiennent les mêmes AUC de test, et les mesures
+d'explication, calculées sur un échantillon plus petit, conduisent aux mêmes conclusions (trois
+chemins échouent, trois faisceaux réussissent le plus souvent, la règle hybride réussit pour toutes
+les prédictions). Le notebook exécuté, avec toutes ses sorties, est le
+fichier \texttt{notebooks/XAI\_Graph\_Colab\_execute.ipynb}.
+\input{tables/colab}
+}{}
+
+\section{Requêtes Cypher du projet}
+
+\begin{table}[H]
+\centering\footnotesize
+\begin{tabularx}{\textwidth}{l l X}
+\toprule
+Fichier & Requête & Rôle \\
+\midrule
+\texttt{02\_protocole\_temporel} & (script) & \texttt{availableFrom}, \texttt{tPred}, \texttt{split},
+\texttt{tLabel}, \texttt{phase}, relation \texttt{LIKES} datée ; statistiques du planificateur \\
+\texttt{03\_statistiques} & \texttt{duree\_activite}, \texttt{split\_global\_naif} & pourquoi une
+coupe temporelle unique échoue \\
+ & \texttt{protocole}, \texttt{cibles\_par\_periode} & répartition chronologique, utilisateurs
+ évaluables, cibles retenues et écartées par la fenêtre d'observation \\
+ & \texttt{controle\_*} & quatre invariants contre la fuite temporelle \\
+\texttt{04\_prediction\_transparente} & \texttt{recommandations} & dix meilleurs films d'un
+utilisateur sur $\G(t)$ \\
+ & \texttt{score\_paire} & score d'une paire $(u, m)$ \\
+\texttt{05\_explications} & \texttt{chemins\_topk} & les $k$ meilleurs chemins \\
+ & \texttt{voisins} & films aimés les plus liés au film recommandé, avec leur faisceau \\
+ & \texttt{resume\_meta\_chemins} & une phrase par famille de chemins \\
+ & \texttt{redondance} & nombre de chemins et $\Neff$ \\
+ & \texttt{retirer\_*} & interventions, exécutées dans une transaction annulée \\
+\texttt{06\_gds} & \texttt{projeter\_instantane*} & projection GDS de l'instantané $\G(t)$ \\
+ & \texttt{fastrp\_noeuds}, \texttt{pipeline\_*} & plongements FastRP, pipeline de prédiction de liens \\
+\bottomrule
+\end{tabularx}
+\caption{Principales requêtes nommées.}
+\label{tab:requetes}
+\end{table}
+
+\section{Tableaux complémentaires}
+
+\input{tables/movielens_het}
+\input{tables/intervalles}
+\input{tables/parts_brutes}
+\input{tables/graines}
+\input{tables/grille}
+\input{tables/synthetique}

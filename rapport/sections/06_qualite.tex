@@ -1,0 +1,104 @@
+\section{Qu'est-ce qu'une bonne explication ? (étape 5)}
+\label{sec:qualite}
+
+Toutes les mesures de fidélité sont obtenues par \textbf{intervention} : on modifie réellement le
+graphe, on recalcule la prédiction, on compare. Soit $f(\G)$ le logit de la paire $(u,m)$ calculé
+sur le graphe $\G$.
+
+\subsection{Nécessité et suffisance}
+
+\paragraph{Définitions.} Pour une explication $\Sx \subseteq \C$ :
+\begin{align}
+\text{nécessité :}\quad & \fidp(\Sx) = \sigma\!\big(f(\G)\big) - \sigma\!\big(f(\G \setminus \Sx)\big)
+ && \text{on retire l'explication ;} \label{eq:fidplus}\\
+\text{suffisance :}\quad & \fidm(\Sx) = \sigma\!\big(f(\G)\big) - \sigma\!\big(f((\G \setminus \C) \cup \Sx)\big)
+ && \text{on ne garde qu'elle, parmi } \C . \label{eq:fidminus}
+\end{align}
+Ce sont les définitions de \citet{yuan2022survey}, en version probabilité, transposées à la
+prédiction de liens : le « graphe de calcul » est remplacé par l'espace de recherche $\C(u,m)$,
+commun à toutes les stratégies. Retirer $\C$ entier ne laisse aucun chemin de longueur 3 entre $u$
+et $m$ mais conserve le reste du graphe. Une bonne explication a un $\fidp$ élevé et un $\fidm$
+faible.
+
+\paragraph{Parts de l'effet.} Les probabilités saturent (une recommandation de tête a souvent
+$\sigma(f) > 0{,}95$). Nous rapportons donc surtout des \emph{parts de l'effet total des chemins},
+sur l'échelle du logit, avec $\Delta_\C = f(\G) - f(\G \setminus \C)$ :
+\begin{equation}
+\nec(\Sx) = \frac{f(\G) - f(\G \setminus \Sx)}{\Delta_\C}, \qquad
+\suf(\Sx) = \frac{f((\G \setminus \C) \cup \Sx) - f(\G \setminus \C)}{\Delta_\C}.
+\label{eq:parts}
+\end{equation}
+$\nec = 1$ signifie que retirer l'explication fait perdre autant que retirer tous les chemins ;
+$\suf = 1$ que l'explication seule restaure toute la prédiction. $\suf$ peut dépasser 1, parfois
+largement : dans le graphe réduit, les degrés baissent, et un modèle qui normalise par les degrés
+donne plus de poids aux chemins restants. Pour que quelques prédictions ne dominent pas les
+moyennes, les parts sont ramenées dans l'intervalle $[-1 ; 2]$ avant d'être moyennées ; le
+tableau~\ref{tab:parts-brutes}, en annexe, donne aussi les moyennes brutes, les médianes et la
+proportion de valeurs concernées.
+
+Ces parts n'ont de sens que si l'effet total des chemins est positif ($\Delta_\C > 0$). C'est le
+cas de toutes les prédictions expliquées du modèle transparent et, sur MovieLens, de toutes celles
+de la boîte noire. Sur des graphes peu denses ou à communautés faibles, en revanche, retirer tous
+les chemins augmente parfois le score de la boîte noire : \NbEffetNonPositifSynth{} prédictions
+sur \NbInstancesSynthFastrp{} pour les graphes synthétiques de la section~\ref{sec:structure},
+\NbEffetNonPositifVariantes{} pour MovieLens réduit au quart de ses relations. Les parts de ces
+prédictions ne sont pas définies : elles sont exclues des moyennes et comptées comme des échecs du
+critère en parts de la section~\ref{sec:regle}.
+
+\paragraph{Version décisionnelle.} La décision expliquée est « $m$ figure dans les dix premières
+recommandations ». Nous mesurons le \emph{taux de bascule} (après retrait de $\Sx$, $m$ sort du
+top 10) et le \emph{taux de maintien} (avec $\Sx$ seule, $m$ y reste), équivalents des probabilités
+de nécessité et de suffisance de \citet{tan2022cf2}. Le rang de $m$ est recalculé parmi tous les
+films candidats, le score de chacun étant lui-même recalculé sur le graphe modifié.
+
+\paragraph{Nécessité stricte.} Retirer les trois arêtes d'un chemin $u - m_1 - x - m$ supprime
+aussi tous les autres chemins qui passent par l'arête $u - m_1$ ou par l'arête $x - m$ : une
+explication peut paraître nécessaire à cause des chemins qu'elle ne cite pas. Pour isoler ce qui
+tient aux chemins cités, nous mesurons aussi, pour les unités formées de chemins (chemins,
+faisceaux, méta-chemins), la nécessité quand on ne retire que leurs arêtes \emph{médianes}
+$m_1 - x$, les seules qui leur soient propres.
+
+\paragraph{Scores synthétiques.} Le score de caractérisation de GraphFramEx
+\citep{amara2022graphframex}, $2 / (1/\fidp + 1/(1-\fidm))$, et son analogue sur les parts, la
+moyenne harmonique de $\nec$ et $\suf$ (ramenées à $[0,1]$), que nous appelons \emph{équilibre}.
+
+\subsection{Deux biais à garder à l'esprit}
+
+\paragraph{Fidélité triviale.} Pour le modèle transparent, classer les chemins par leur poids
+revient presque à lire le modèle : sa fidélité y est en partie acquise d'avance. C'est pourquoi la
+stratégie « chemins exacts » sert de référence et pourquoi la boîte noire est indispensable.
+
+\paragraph{Décalage de distribution.} Le graphe $(\G \setminus \C) \cup \Sx$ est très différent de
+ceux vus à l'apprentissage : l'utilisateur n'y a plus que quelques films, le film quelques voisins.
+Une variation de score peut venir de ce décalage et non du contenu de l'explication. Nous
+rapportons donc aussi la \textbf{fidélité robuste} de \citet{zheng2024robustfidelity} : $\fidp$
+quand on ne retire chaque arête de $\Sx$ qu'avec probabilité $\alpha_1$, $\fidm$ quand on conserve
+$\Sx$ et chaque arête de $\C \setminus \Sx$ avec probabilité $\alpha_2$, en moyenne sur des tirages.
+$\alpha_1 = 1$ et $\alpha_2 = 0$ redonnent les définitions classiques ; les auteurs recommandent
+$\alpha_1 = 0{,}1$ et $\alpha_2 = 0{,}9$. Une référence aléatoire accompagne chaque mesure.
+
+\subsection{Les autres dimensions}
+
+\begin{description}[leftmargin=1.2em,style=nextline]
+  \item[Compacité] nombre d'unités présentées et nombre d'arêtes de $\Sx$. Les deux diffèrent d'un
+  facteur cent pour les unités agrégées.
+  \item[Stabilité] indice de Jaccard entre l'explication d'origine et celle recalculée après
+  retrait aléatoire de 1, 2 ou 5~\% des arêtes du graphe (trois tirages par niveau), comme dans
+  GNNX-Bench \citep{kosan2024gnnxbench}.
+  \item[Compréhensibilité] sans étude utilisateur, seulement des substituts : nombre d'unités
+  (lisible si $\leq 7$, borne de \citet{miller1956magical}), nombre de méta-chemins et de types de
+  relations distincts, degré médian des intermédiaires cités.
+  \item[Coût] temps de calcul et nombre d'appels au modèle.
+\end{description}
+
+\subsection{Mesurer la redondance}
+
+Le nombre de chemins entre $u$ et $m$ est une mesure grossière : mille chemins dont un domine ne
+sont pas redondants. Nous utilisons le \textbf{nombre effectif de chemins},
+\begin{equation}
+\Neff(u,m) \;=\; \frac{\big(\sum_{p} w(p)\big)^2}{\sum_{p} w(p)^2},
+\label{eq:neff}
+\end{equation}
+l'inverse de l'indice de concentration des poids : $\Neff = 1$ si un seul chemin compte,
+$\Neff = n$ si $n$ chemins pèsent autant. C'est une grandeur purement structurelle, calculable par
+une requête Cypher (\texttt{redondance}), sans interroger le modèle.

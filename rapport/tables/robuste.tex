@@ -1,0 +1,29 @@
+\begin{table}[H]
+\centering\small
+\resizebox{\ifdim\width>\linewidth\linewidth\else\width\fi}{!}{%
+\begin{tabular}{lrrrrrr}
+\toprule
+ & \multicolumn{3}{c}{$\fidp$ (retrait)} & \multicolumn{3}{c}{$\fidm$ (conservation)} \\
+\cmidrule(lr){2-4}\cmidrule(lr){5-7}
+Stratégie & $\alpha_1 = 1$ & $\alpha_1 = 0{,}5$ & $\alpha_1 = 0{,}1$ & $\alpha_2 = 0$ & $\alpha_2 = 0{,}5$ & $\alpha_2 = 0{,}9$ \\
+\midrule
+\multicolumn{7}{l}{\emph{Transparent (chemins)}} \\
+Chemins aléatoires (3) & 0{,}030 & 0{,}020 & 0{,}005 & 0{,}585 & 0{,}423 & 0{,}075 \\
+Top-3 chemins & 0{,}133 & 0{,}115 & 0{,}031 & 0{,}082 & 0{,}274 & 0{,}050 \\
+Voisins de l'utilisateur (3) & 0{,}157 & 0{,}073 & 0{,}016 & 0{,}617 & 0{,}401 & 0{,}070 \\
+Voisins du film (3) & 0{,}146 & 0{,}072 & 0{,}015 & 0{,}617 & 0{,}396 & 0{,}071 \\
+Faisceaux (3) & 0{,}522 & 0{,}312 & 0{,}066 & \ensuremath{-}0{,}130 & 0{,}085 & 0{,}017 \\
+Méta-chemin (1) & 0{,}600 & 0{,}436 & 0{,}085 & \ensuremath{-}0{,}036 & \ensuremath{-}0{,}023 & \ensuremath{-}0{,}005 \\
+\midrule
+\multicolumn{7}{l}{\emph{Boîte noire FastRP}} \\
+Chemins aléatoires (3) & 0{,}005 & 0{,}003 & 0{,}001 & 0{,}722 & 0{,}091 & 0{,}007 \\
+Top-3 chemins & 0{,}006 & 0{,}003 & 0{,}001 & 0{,}722 & 0{,}086 & 0{,}007 \\
+Voisins de l'utilisateur (3) & 0{,}012 & 0{,}005 & 0{,}001 & 0{,}845 & 0{,}084 & 0{,}007 \\
+Voisins du film (3) & 0{,}002 & 0{,}001 & 0{,}000 & 0{,}899 & 0{,}100 & 0{,}008 \\
+Faisceaux (3) & 0{,}146 & 0{,}025 & 0{,}003 & 0{,}107 & 0{,}035 & 0{,}004 \\
+Méta-chemin (1) & 0{,}925 & 0{,}118 & 0{,}008 & \ensuremath{-}0{,}004 & \ensuremath{-}0{,}002 & 0{,}000 \\
+\bottomrule
+\end{tabular}}
+\caption{Fidélité classique ($\alpha_1 = 1$, $\alpha_2 = 0$) et fidélité robuste, en probabilité. Toutes les colonnes portent sur les mêmes 133 prédictions par modèle : la première recommandation de chaque utilisateur de test (20 tirages par mesure robuste). Un $\fidp$ élevé et un $\fidm$ faible sont souhaitables.}
+\label{tab:robuste}
+\end{table}

@@ -1,0 +1,22 @@
+Nous étudions dans quelles conditions la structure d'un Property Graph permet d'expliquer une
+prédiction de lien. La tâche est la recommandation de films sur le jeu MovieLens enrichi distribué
+par Neo4j, avec un instant de prédiction par utilisateur qui exclut toute information future. Deux
+prédicteurs sont comparés -- un score de chemins transparent, calculable en Cypher, et une boîte
+noire (plongements FastRP et régression logistique) -- ainsi que sept stratégies d'explication :
+voisins, chemins, faisceaux de chemins, méta-chemins, occlusion, contrefactuel et référence
+aléatoire. Chaque explication est évaluée par intervention sur le graphe : nécessité, suffisance,
+versions robustes au décalage de distribution, stabilité, taille et coût. Sur
+\NbExplicationsTest{} explications, la qualité dépend d'abord de la \emph{redondance}, mesurée par
+le nombre effectif de chemins $\Neff$ : pour le modèle transparent, trois chemins portent
+\NecTopNeffTresFaibleTransparent{} de l'effet quand $\Neff < 30$ et \NecTopTroisTransparent{} en
+moyenne. Pour la boîte noire, nous ne mesurons aucun avantage du classement structurel des chemins
+sur le hasard, et la suffisance mesurée classiquement se révèle en partie artificielle.
+\NbGraphesSynth{} graphes synthétiques et des variantes de MovieLens confirment que la nécessité
+décroît quand $\Neff$ augmente -- à peu près en loi de puissance quand seule la densité varie --
+et montrent que des relations aléatoires se glissent dans les explications sans que les mesures de
+fidélité le signalent. Nous proposons une règle qui choisit le niveau d'agrégation de
+l'explication d'après la redondance, puis le vérifie auprès du modèle : pour toutes les
+prédictions de test de MovieLens, elle produit une explication d'au plus sept unités, nécessaire
+et suffisante pour la décision (\RegleSynthReussiteHybrideMin{} au moins sur les graphes
+synthétiques). Pour le modèle transparent, chaque vérification s'exécute dans Neo4j, par
+transaction annulée.

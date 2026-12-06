@@ -1,0 +1,15 @@
+\begin{table}[H]
+\centering\small
+\resizebox{\ifdim\width>\linewidth\linewidth\else\width\fi}{!}{%
+\begin{tabular}{lrrrr}
+\toprule
+Période & Utilisateurs & Évaluables & $t_u$ du plus ancien & $t_u$ du plus récent \\
+\midrule
+Apprentissage & 402 & 381 & 30/03/1996 & 27/05/2006 \\
+Validation & 134 & 117 & 27/05/2006 & 30/06/2012 \\
+Test & 135 & 133 & 20/07/2012 & 15/10/2016 \\
+\bottomrule
+\end{tabular}}
+\caption{Répartition chronologique des utilisateurs. Un utilisateur est \emph{évaluable} s'il a au moins cinq films aimés avant $t_u$ et, dans sa fenêtre d'observation, au moins une cible aimée parmi les films déjà aimés par quelqu'un à cet instant (requête \texttt{protocole}).}
+\label{tab:split}
+\end{table}

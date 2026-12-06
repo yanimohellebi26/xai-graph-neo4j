@@ -1,0 +1,618 @@
+{
+ "source": "Sortie RESUME_JSON de la dernière cellule de notebooks/XAI_Graph_Colab_execute.ipynb, notebook exécuté sur Google Colab (runtime CPU, option High-RAM) ; extraite par tools/extract_colab_summary.py.",
+ "notebook": "https://colab.research.google.com/drive/1iacovur_9gnN-tt98_BJg2uHtOk4GNBf",
+ "profil": "reduit",
+ "coeurs": 8,
+ "minutes": 27.2,
+ "utilisateurs": 40,
+ "versions": {
+  "neo4j": "5.26.27",
+  "edition": "community",
+  "gds": "2.13.10"
+ },
+ "empreinte_export": "c896391f592d07c8",
+ "neo4j": {
+  "uri": "bolt://127.0.0.1:7687",
+  "home": "/content/neo4j-community-5.26.27",
+  "http": "http://127.0.0.1:7474",
+  "seconds": 38.3
+ },
+ "graphe": {
+  "nodes": 28863,
+  "edges": 117334,
+  "User": 671,
+  "Movie": 9125,
+  "Genre": 20,
+  "Person": 19047,
+  "LIKES": 51568,
+  "IN_GENRE": 20340,
+  "ACTED_IN": 35419,
+  "DIRECTED": 10007
+ },
+ "auc_test": {
+  "popularite": 0.7791,
+  "chemins appris (rw)": 0.8657,
+  "fastrp (LIKES seules) + rég. logistique": 0.841,
+  "fastrp hétérogène + rég. logistique": 0.8477
+ },
+ "verification_cypher": {
+  "instances": 5,
+  "tout_identique": true,
+  "ecart_max_logit": 3.552713678800501e-15,
+  "ms_recommandation": 1353.9880160000166,
+  "ms_chemins": 586.2618460000704,
+  "ms_intervention": 1020.56665300006
+ },
+ "verification_gds": {
+  "fastrp": {
+   "secondes_par_instantane_gds": 0.2958,
+   "correlation_cosinus_python_gds": 0.8793,
+   "auc_test_python": 0.711,
+   "auc_test_gds": 0.6693,
+   "pipeline_gds_aucpr_validation": 0.8123,
+   "pipeline_gds_aucpr_test": 0.7997
+  }
+ },
+ "instances": {
+  "chemins": {
+   "instances": 80.0,
+   "expliquees": 1.0,
+   "vraies_positives": 0.088,
+   "chemins_mediane": 1240.0,
+   "chemins_p90": 3196.9,
+   "n_eff_mediane": 418.243,
+   "n_eff_p10": 2.012,
+   "aretes_candidates_mediane": 1455.0,
+   "films_ancres_mediane": 40.0,
+   "proba_mediane": 0.691,
+   "proba_sans_chemins_mediane": 0.144,
+   "sort_du_top10_sans_chemins": 1.0
+  },
+  "fastrp": {
+   "instances": 80.0,
+   "expliquees": 1.0,
+   "vraies_positives": 0.1,
+   "chemins_mediane": 784.0,
+   "chemins_p90": 1903.0,
+   "n_eff_mediane": 237.081,
+   "n_eff_p10": 77.576,
+   "aretes_candidates_mediane": 954.0,
+   "films_ancres_mediane": 40.0,
+   "proba_mediane": 0.986,
+   "proba_sans_chemins_mediane": 0.02,
+   "sort_du_top10_sans_chemins": 0.988
+  }
+ },
+ "top3_chemins": [
+  {
+   "model": "chemins",
+   "explainer": "aleatoire",
+   "n_units": 3.0,
+   "n_edges": 8.738,
+   "nec_share": 0.049,
+   "suf_share": 0.071,
+   "equilibre": 0.058,
+   "fid_plus": 0.03,
+   "fid_minus": 0.525,
+   "charact": 0.057,
+   "flip_plus": 0.012,
+   "kept_only": 0.012,
+   "stab_units_1": 0.009,
+   "stab_units_5": 0.009,
+   "cost_ms": 0.23,
+   "cost_calls": 0.0
+  },
+  {
+   "model": "chemins",
+   "explainer": "chemins_topk",
+   "n_units": 3.0,
+   "n_edges": 8.475,
+   "nec_share": 0.193,
+   "suf_share": 0.999,
+   "equilibre": 0.323,
+   "fid_plus": 0.112,
+   "fid_minus": 0.056,
+   "charact": 0.2,
+   "flip_plus": 0.15,
+   "kept_only": 0.412,
+   "stab_units_1": 0.911,
+   "stab_units_5": 0.733,
+   "cost_ms": 0.546,
+   "cost_calls": 0.0
+  },
+  {
+   "model": "chemins",
+   "explainer": "faisceaux",
+   "n_units": 3.0,
+   "n_edges": 303.462,
+   "nec_share": 0.788,
+   "suf_share": 1.574,
+   "equilibre": 0.882,
+   "fid_plus": 0.465,
+   "fid_minus": -0.14,
+   "charact": 0.634,
+   "flip_plus": 0.988,
+   "kept_only": 0.9,
+   "stab_units_1": 0.94,
+   "stab_units_5": 0.778,
+   "cost_ms": 0.702,
+   "cost_calls": 0.0
+  },
+  {
+   "model": "fastrp",
+   "explainer": "aleatoire",
+   "n_units": 3.0,
+   "n_edges": 8.938,
+   "nec_share": 0.022,
+   "suf_share": 0.264,
+   "equilibre": 0.04,
+   "fid_plus": 0.004,
+   "fid_minus": 0.715,
+   "charact": 0.008,
+   "flip_plus": 0.0,
+   "kept_only": 0.0,
+   "stab_units_1": 0.002,
+   "stab_units_5": 0.001,
+   "cost_ms": 0.239,
+   "cost_calls": 0.0
+  },
+  {
+   "model": "fastrp",
+   "explainer": "chemins_topk",
+   "n_units": 3.0,
+   "n_edges": 8.55,
+   "nec_share": 0.019,
+   "suf_share": 0.282,
+   "equilibre": 0.036,
+   "fid_plus": 0.004,
+   "fid_minus": 0.699,
+   "charact": 0.007,
+   "flip_plus": 0.025,
+   "kept_only": 0.0,
+   "stab_units_1": 0.912,
+   "stab_units_5": 0.713,
+   "cost_ms": 0.401,
+   "cost_calls": 0.0
+  },
+  {
+   "model": "fastrp",
+   "explainer": "faisceaux",
+   "n_units": 3.0,
+   "n_edges": 160.425,
+   "nec_share": 0.264,
+   "suf_share": 0.82,
+   "equilibre": 0.399,
+   "fid_plus": 0.125,
+   "fid_minus": 0.103,
+   "charact": 0.22,
+   "flip_plus": 0.962,
+   "kept_only": 0.75,
+   "stab_units_1": 0.91,
+   "stab_units_5": 0.758,
+   "cost_ms": 0.56,
+   "cost_calls": 0.0
+  }
+ ],
+ "meta_chemin_k1": [
+  {
+   "model": "chemins",
+   "nec_share": 0.969,
+   "suf_share": 1.184
+  },
+  {
+   "model": "fastrp",
+   "nec_share": 0.994,
+   "suf_share": 1.029
+  }
+ ],
+ "loi_puissance": {
+  "chemins": {
+   "a": 0.44841858030990467,
+   "b": 0.38139670149961247,
+   "r2": 0.16941200725763472,
+   "points": 8
+  },
+  "fastrp": {
+   "a": 0.7385433973170116,
+   "b": 0.7096144870764652,
+   "r2": 0.6304618596003023,
+   "points": 8
+  }
+ },
+ "regles_decision": [
+  {
+   "model": "chemins",
+   "rule": "adaptative (modèle)",
+   "reussite": 1.0,
+   "unites": 1.788,
+   "aretes": 502.938,
+   "appels": 13.525
+  },
+  {
+   "model": "fastrp",
+   "rule": "adaptative (modèle)",
+   "reussite": 1.0,
+   "unites": 2.488,
+   "aretes": 195.538,
+   "appels": 15.95
+  },
+  {
+   "model": "chemins",
+   "rule": "adaptative (hybride)",
+   "reussite": 1.0,
+   "unites": 1.725,
+   "aretes": 505.562,
+   "appels": 5.075
+  },
+  {
+   "model": "fastrp",
+   "rule": "adaptative (hybride)",
+   "reussite": 1.0,
+   "unites": 2.488,
+   "aretes": 195.538,
+   "appels": 6.075
+  },
+  {
+   "model": "chemins",
+   "rule": "adaptative (structure)",
+   "reussite": 0.988,
+   "unites": 1.112,
+   "aretes": 1752.562,
+   "appels": 0.0
+  },
+  {
+   "model": "fastrp",
+   "rule": "adaptative (structure)",
+   "reussite": 1.0,
+   "unites": 1.575,
+   "aretes": 1128.588,
+   "appels": 0.0
+  },
+  {
+   "model": "chemins",
+   "rule": "oracle",
+   "reussite": 1.0,
+   "unites": 1.012,
+   "aretes": 1316.538,
+   "appels": 0.0
+  },
+  {
+   "model": "fastrp",
+   "rule": "oracle",
+   "reussite": 1.0,
+   "unites": 1.0,
+   "aretes": 813.6,
+   "appels": 0.0
+  },
+  {
+   "model": "chemins",
+   "rule": "fixe : 3 chemins",
+   "reussite": 0.15,
+   "unites": 3.0,
+   "aretes": 8.475,
+   "appels": 0.0
+  },
+  {
+   "model": "fastrp",
+   "rule": "fixe : 3 chemins",
+   "reussite": 0.0,
+   "unites": 3.0,
+   "aretes": 8.55,
+   "appels": 0.0
+  },
+  {
+   "model": "chemins",
+   "rule": "fixe : 7 chemins",
+   "reussite": 0.162,
+   "unites": 7.0,
+   "aretes": 18.4,
+   "appels": 0.0
+  },
+  {
+   "model": "fastrp",
+   "rule": "fixe : 7 chemins",
+   "reussite": 0.0,
+   "unites": 7.0,
+   "aretes": 18.662,
+   "appels": 0.0
+  },
+  {
+   "model": "chemins",
+   "rule": "fixe : 3 voisins",
+   "reussite": 0.0,
+   "unites": 3.0,
+   "aretes": 3.0,
+   "appels": 0.0
+  },
+  {
+   "model": "fastrp",
+   "rule": "fixe : 3 voisins",
+   "reussite": 0.0,
+   "unites": 3.0,
+   "aretes": 3.0,
+   "appels": 0.0
+  },
+  {
+   "model": "chemins",
+   "rule": "fixe : 3 faisceaux",
+   "reussite": 0.888,
+   "unites": 3.0,
+   "aretes": 303.462,
+   "appels": 0.0
+  },
+  {
+   "model": "fastrp",
+   "rule": "fixe : 3 faisceaux",
+   "reussite": 0.725,
+   "unites": 3.0,
+   "aretes": 160.425,
+   "appels": 0.0
+  },
+  {
+   "model": "chemins",
+   "rule": "fixe : 1 méta-chemins",
+   "reussite": 0.988,
+   "unites": 1.0,
+   "aretes": 1752.462,
+   "appels": 0.0
+  },
+  {
+   "model": "fastrp",
+   "rule": "fixe : 1 méta-chemins",
+   "reussite": 1.0,
+   "unites": 1.0,
+   "aretes": 1134.062,
+   "appels": 0.0
+  }
+ ],
+ "regles_parts": [
+  {
+   "model": "chemins",
+   "rule": "adaptative (modèle)",
+   "reussite": 1.0,
+   "unites": 1.988,
+   "aretes": 227.512,
+   "appels": 13.275
+  },
+  {
+   "model": "fastrp",
+   "rule": "adaptative (modèle)",
+   "reussite": 1.0,
+   "unites": 2.962,
+   "aretes": 880.262,
+   "appels": 21.55
+  },
+  {
+   "model": "chemins",
+   "rule": "adaptative (hybride)",
+   "reussite": 1.0,
+   "unites": 1.975,
+   "aretes": 227.612,
+   "appels": 4.75
+  },
+  {
+   "model": "fastrp",
+   "rule": "adaptative (hybride)",
+   "reussite": 1.0,
+   "unites": 2.962,
+   "aretes": 880.262,
+   "appels": 11.675
+  },
+  {
+   "model": "chemins",
+   "rule": "adaptative (structure)",
+   "reussite": 0.988,
+   "unites": 1.738,
+   "aretes": 1724.612,
+   "appels": 0.0
+  },
+  {
+   "model": "fastrp",
+   "rule": "adaptative (structure)",
+   "reussite": 1.0,
+   "unites": 1.15,
+   "aretes": 1134.962,
+   "appels": 0.0
+  },
+  {
+   "model": "chemins",
+   "rule": "oracle",
+   "reussite": 1.0,
+   "unites": 1.012,
+   "aretes": 1276.35,
+   "appels": 0.0
+  },
+  {
+   "model": "fastrp",
+   "rule": "oracle",
+   "reussite": 1.0,
+   "unites": 1.0,
+   "aretes": 1134.062,
+   "appels": 0.0
+  },
+  {
+   "model": "chemins",
+   "rule": "fixe : 3 chemins",
+   "reussite": 0.15,
+   "unites": 3.0,
+   "aretes": 8.475,
+   "appels": 0.0
+  },
+  {
+   "model": "fastrp",
+   "rule": "fixe : 3 chemins",
+   "reussite": 0.0,
+   "unites": 3.0,
+   "aretes": 8.55,
+   "appels": 0.0
+  },
+  {
+   "model": "chemins",
+   "rule": "fixe : 7 chemins",
+   "reussite": 0.15,
+   "unites": 7.0,
+   "aretes": 18.4,
+   "appels": 0.0
+  },
+  {
+   "model": "fastrp",
+   "rule": "fixe : 7 chemins",
+   "reussite": 0.0,
+   "unites": 7.0,
+   "aretes": 18.662,
+   "appels": 0.0
+  },
+  {
+   "model": "chemins",
+   "rule": "fixe : 3 voisins",
+   "reussite": 0.0,
+   "unites": 3.0,
+   "aretes": 3.0,
+   "appels": 0.0
+  },
+  {
+   "model": "fastrp",
+   "rule": "fixe : 3 voisins",
+   "reussite": 0.0,
+   "unites": 3.0,
+   "aretes": 3.0,
+   "appels": 0.0
+  },
+  {
+   "model": "chemins",
+   "rule": "fixe : 3 faisceaux",
+   "reussite": 0.938,
+   "unites": 3.0,
+   "aretes": 303.462,
+   "appels": 0.0
+  },
+  {
+   "model": "fastrp",
+   "rule": "fixe : 3 faisceaux",
+   "reussite": 0.075,
+   "unites": 3.0,
+   "aretes": 160.425,
+   "appels": 0.0
+  },
+  {
+   "model": "chemins",
+   "rule": "fixe : 1 méta-chemins",
+   "reussite": 0.988,
+   "unites": 1.0,
+   "aretes": 1752.462,
+   "appels": 0.0
+  },
+  {
+   "model": "fastrp",
+   "rule": "fixe : 1 méta-chemins",
+   "reussite": 1.0,
+   "unites": 1.0,
+   "aretes": 1134.062,
+   "appels": 0.0
+  }
+ ],
+ "seuils": {
+  "decision": {
+   "seuils_couverture": {
+    "chemins": 0.8,
+    "fastrp": 0.7
+   },
+   "seuils_redondance": {
+    "chemins": 30.0,
+    "fastrp": 10.0
+   }
+  },
+  "tau_0.5": {
+   "seuils_couverture": {
+    "chemins": 0.5,
+    "fastrp": 0.9
+   },
+   "seuils_redondance": {
+    "chemins": 10.0,
+    "fastrp": 10.0
+   }
+  }
+ },
+ "regle_neo4j": {
+  "predictions": 6,
+  "reussite": 1.0,
+  "identique_en_memoire": 1.0,
+  "secondes_mediane": 2.9701582095000276
+ },
+ "bruit_purete": [
+  {
+   "bruit": 0.5,
+   "explainer": "aleatoire",
+   "cite_du_bruit": 0.549,
+   "part_aretes_bruit": 0.105,
+   "taux_de_base": 0.094
+  },
+  {
+   "bruit": 0.5,
+   "explainer": "chemins_topk",
+   "cite_du_bruit": 0.842,
+   "part_aretes_bruit": 0.264,
+   "taux_de_base": 0.094
+  },
+  {
+   "bruit": 0.5,
+   "explainer": "faisceaux",
+   "cite_du_bruit": 0.94,
+   "part_aretes_bruit": 0.074,
+   "taux_de_base": 0.094
+  },
+  {
+   "bruit": 0.5,
+   "explainer": "voisins",
+   "cite_du_bruit": 0.421,
+   "part_aretes_bruit": 0.199,
+   "taux_de_base": 0.094
+  },
+  {
+   "bruit": 0.5,
+   "explainer": "voisins_film",
+   "cite_du_bruit": 0.165,
+   "part_aretes_bruit": 0.07,
+   "taux_de_base": 0.094
+  }
+ ],
+ "importance_chemins": {
+  "chemins": {
+   "instances": 3,
+   "n_paths": 25.0,
+   "share_negative": 0.32,
+   "spearman_rw": 0.313,
+   "prec10_rw": 0.6,
+   "spearman_aa": 0.182,
+   "prec10_aa": 0.6,
+   "spearman_inv_deg_film_aime": -0.192,
+   "prec10_inv_deg_film_aime": 0.4,
+   "spearman_inv_deg_intermediaire": 0.482,
+   "prec10_inv_deg_intermediaire": 0.9,
+   "spearman_deg_film_aime": 0.192,
+   "prec10_deg_film_aime": 0.5,
+   "spearman_deg_intermediaire": -0.482,
+   "prec10_deg_intermediaire": 0.3,
+   "prec10_hasard": 0.4
+  },
+  "fastrp": {
+   "instances": 5,
+   "n_paths": 393.0,
+   "share_negative": 0.353,
+   "spearman_rw": 0.049,
+   "prec10_rw": 0.0,
+   "spearman_aa": 0.053,
+   "prec10_aa": 0.1,
+   "spearman_inv_deg_film_aime": -0.049,
+   "prec10_inv_deg_film_aime": 0.2,
+   "spearman_inv_deg_intermediaire": 0.027,
+   "prec10_inv_deg_intermediaire": 0.1,
+   "spearman_deg_film_aime": 0.049,
+   "prec10_deg_film_aime": 0.0,
+   "spearman_deg_intermediaire": -0.027,
+   "prec10_deg_intermediaire": 0.0,
+   "prec10_hasard": 0.025
+  }
+ },
+ "cellules_de_code": 55
+}

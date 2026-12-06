@@ -1,0 +1,5 @@
+noeud,n,min,mediane,moyenne,p90,max
+User : films aimés,671,1,41.0,76.85,179.0,1115
+Movie : utilisateurs qui aiment,9066,0,1.0,5.69,14.0,274
+Genre : films,20,18,618.5,1017.0,1887.6000000000024,4365
+Person : films,19047,1,1.0,2.38,5.0,57
