@@ -1,0 +1,695 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Expliquer par le graphe</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE  explainer for a reader who has seen neither code nor report: plain words, every claim drawn
+   IDEA   a pharmacy-label box: the study cut into clear rectangles, each holding one graph drawing
+   PICTURE the user→film graph whose paths multiply with a redundancy slider; 3 pink paths drown in the crowd
+   COLOUR white, emerald (transparent model), black ink (black box), pale pink fields, deep pink = the explanation
+   TYPE   Schibsted Grotesk 800 titles, Schibsted Grotesk text
+   LAYOUT emerald title band over a full-width graph; below, one band per step, drawing beside its text */
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#04140d);--ink:light-dark(#0b0b0b,#e9f5ef);--mute:light-dark(#4a524e,#a6b8af);
+--em:light-dark(#00a86b,#2fd394);--emd:light-dark(#007a4e,#6be3b4);--emf:light-dark(#00a86b,#063a26);
+--pk:light-dark(#ffd6e0,#3a1621);--hot:light-dark(#d6336c,#ff6b9a);--line:light-dark(#d9dedb,#1d3b2d);
+--card:light-dark(#f4f8f6,#0a2018);--onem:light-dark(#ffffff,#e9f5ef)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px;scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.6 "Schibsted Grotesk",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-weight:800;line-height:1.05;letter-spacing:-.02em;text-wrap:balance;margin:0}
+h1{font-size:clamp(34px,5.2vw,58px)}
+h2{font-size:clamp(28px,3.6vw,42px);margin-bottom:14px}
+h3{font-size:20px;letter-spacing:-.01em;line-height:1.2;margin-bottom:6px}
+p{margin:0 0 12px;max-width:68ch}
+b{font-weight:700}
+.band{padding-block:clamp(32px,5vw,72px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+.lead{font-size:clamp(18px,1.8vw,21px);line-height:1.45;max-width:60ch}
+.mute{color:var(--mute)}
+.small{font-size:14px}
+.hero{background:var(--emf);color:var(--onem);padding-bottom:0}
+.hero .lead{color:var(--onem)}
+.hero-top{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:clamp(20px,4vw,56px);align-items:end}
+.kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 16px}
+.kpi{border-top:3px solid currentColor;padding-top:8px}
+.kpi strong{display:block;font-size:clamp(24px,2.8vw,34px);font-weight:800;line-height:1.1;white-space:nowrap}
+.kpi span{font-size:14px;line-height:1.3;display:block}
+.stage{background:var(--bg);color:var(--ink);margin-top:clamp(24px,4vw,44px);border-radius:14px 14px 0 0;padding:clamp(14px,2.4vw,28px);display:grid;grid-template-columns:minmax(0,2.1fr) minmax(0,1fr);gap:clamp(14px,3vw,32px)}
+.fig{position:relative;min-height:340px}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+svg text{paint-order:stroke;stroke:var(--bg);stroke-width:4px;stroke-linejoin:round;font-family:"Schibsted Grotesk",system-ui,sans-serif}
+.read{display:flex;flex-direction:column;gap:12px}
+.big{font-size:clamp(44px,6vw,72px);font-weight:800;line-height:1;color:var(--hot);white-space:nowrap}
+.range{width:100%;accent-color:var(--hot);height:44px}
+.ticks{display:flex;justify-content:space-between;font-size:13px;color:var(--mute);margin-top:-6px}
+.nav{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);display:flex;gap:4px;overflow-x:auto;padding:0 max(5vw,16px)}
+.nav a{flex:none;color:var(--ink);text-decoration:none;font-size:14px;font-weight:500;padding:12px 10px;border-bottom:3px solid transparent}
+.nav a:hover,.nav a:focus-visible{border-bottom-color:var(--em);outline:none}
+@media(max-width:900px){.nav{position:static}}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:clamp(20px,4vw,56px);align-items:start}
+.pink{background:var(--pk)}
+.tint{background:var(--card)}
+.grid4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.box{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:16px}
+.box p{font-size:15px}
+.tag{display:inline-block;font-size:13px;font-weight:700;padding:2px 9px;border-radius:99px;background:var(--pk);color:var(--ink);margin:0 4px 6px 0;white-space:nowrap}
+.tag.em{background:var(--em);color:#fff}
+.tag.bk{background:var(--ink);color:var(--bg)}
+.dia{width:100%;height:auto;display:block}
+.dia text{font-size:13px}
+figure{margin:0}
+figcaption{font-size:14px;color:var(--mute);margin-top:8px}
+.rows{display:grid;grid-template-columns:max-content minmax(0,1fr) max-content;gap:6px 12px;align-items:center;font-size:15px}
+.rows .lab{white-space:nowrap}
+.bar{height:18px;border-radius:3px;background:var(--line);position:relative;overflow:hidden}
+.bar i{position:absolute;inset:0 auto 0 0;background:var(--em);border-radius:3px}
+.bar i.bk{background:var(--ink)}
+.bar i.hot{background:var(--hot)}
+.bar i.gr{background:var(--mute)}
+.num{text-align:right;white-space:nowrap;font-weight:700}
+.grp{grid-column:1/-1;font-size:13px;font-weight:700;color:var(--mute);margin-top:8px}
+.legend{display:flex;flex-wrap:wrap;gap:14px;font-size:14px;margin:6px 0 12px}
+.legend span::before{content:"";display:inline-block;width:12px;height:12px;border-radius:3px;background:var(--c);margin-right:6px;vertical-align:-1px}
+.btns{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 12px}
+.btns button{font:inherit;font-size:15px;font-weight:700;min-height:44px;padding:8px 14px;border-radius:10px;border:2px solid var(--ink);background:var(--bg);color:var(--ink);cursor:pointer}
+.btns button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.btns button:focus-visible,.range:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
+.meter{height:26px;border-radius:6px;background:var(--line);position:relative;overflow:hidden;margin:6px 0}
+.meter i{position:absolute;inset:0 auto 0 0;background:var(--em);transition:width .5s ease}
+.meter b{position:absolute;right:8px;top:2px;font-size:14px}
+.ladder{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.ladder .st{display:flex;gap:4px;flex-wrap:wrap;padding:10px;border-radius:10px}
+.ladder .st span{width:34px;height:34px;border-radius:7px;display:grid;place-items:center;font-weight:800;font-size:14px;background:var(--bg);border:2px solid currentColor}
+.arrow{font-size:24px;font-weight:800;color:var(--mute)}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{font-size:13px;color:var(--mute);font-weight:700}
+td.n,th.n{text-align:right;white-space:nowrap}
+tr.win td{background:color-mix(in srgb,var(--em) 14%,transparent);font-weight:700}
+.scroll{overflow-x:auto}
+.cons{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr));gap:14px}
+.cons .box h3{display:flex;gap:10px;align-items:baseline}
+.ev{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.ev span{font-size:13px;border:1px solid var(--line);border-radius:6px;padding:3px 8px;background:var(--card)}
+.final{background:var(--ink);color:var(--bg)}
+.final .box{background:transparent;border-color:color-mix(in srgb,var(--bg) 30%,transparent)}
+.final h2,.final p{color:var(--bg)}
+.quote{font-size:clamp(20px,2.2vw,26px);font-weight:700;line-height:1.35;max-width:46ch;margin:0 0 20px}
+.say{border-left:4px solid var(--hot);padding:6px 0 6px 14px;margin:10px 0;font-size:15px}
+details{border:1px solid var(--line);border-radius:10px;padding:10px 14px;margin-top:10px}
+summary{cursor:pointer;font-weight:700;min-height:28px}
+dl{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:8px 16px;margin:10px 0 0}
+dt{font-weight:700}dd{margin:0}
+footer{font-size:14px}
+@media(max-width:1000px){.grid4{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:820px){.hero-top,.stage,.two{grid-template-columns:minmax(0,1fr)}.grid3{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.grid4,.grid2{grid-template-columns:minmax(0,1fr)}.fig{min-height:280px}table{font-size:13px}th,td{padding:6px 4px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flex;justify-content:space-between;gap:12px;border:0;padding:3px 0;text-align:right}.stack td::before{content:attr(data-l);text-align:left;color:var(--mute);font-weight:500}.rows{font-size:14px}dl{grid-template-columns:minmax(0,1fr)}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.meter i{transition:none}}
+</style>
+</head>
+<body>
+
+<header class="band hero">
+ <div class="wrap">
+  <div class="hero-top">
+   <div>
+    <h1>Peut-on expliquer une recommandation de film à partir du graphe&nbsp;?</h1>
+    <p class="lead" style="margin-top:16px">Oui, mais pas en montrant « les trois meilleurs chemins ». Quand des centaines de chemins relient l'utilisateur au film, il faut changer d'échelle : regrouper les chemins, choisir ce niveau d'après la redondance du graphe, puis le faire vérifier par le modèle.</p>
+   </div>
+   <div class="kpis">
+    <div class="kpi"><strong>28 863</strong><span>nœuds dans Neo4j (MovieLens enrichi)</span></div>
+    <div class="kpi"><strong>61 845</strong><span>explications évaluées sur le test</span></div>
+    <div class="kpi"><strong>57</strong><span>graphes synthétiques en plus</span></div>
+    <div class="kpi"><strong>100 %</strong><span>de réussite pour la règle finale (MovieLens)</span></div>
+   </div>
+  </div>
+
+  <div class="stage" aria-label="Démonstration de la redondance">
+   <div class="fig" id="heroFig"><svg id="heroSvg" role="img" aria-label="Graphe utilisateur vers film : plus il y a de chemins, moins les trois chemins roses comptent"></svg></div>
+   <div class="read">
+    <div>
+     <h3>Le cœur du problème : la redondance</h3>
+     <p class="small mute" style="margin:0">Chaque trait est un chemin <b>vous → film aimé → intermédiaire → film recommandé</b>. En rose, les trois meilleurs. Faites glisser pour voir des prédictions de plus en plus redondantes (chiffres réels, MovieLens, test).</p>
+    </div>
+    <label for="neff" class="small" style="font-weight:700">Nombre effectif de chemins (N<sub>eff</sub>) : <span id="neffLab"></span></label>
+    <input type="range" id="neff" class="range" min="0" max="4" step="1" value="0">
+    <div class="ticks"><span>&lt;30</span><span>30–100</span><span>100–300</span><span>300–1000</span><span>&gt;1000</span></div>
+    <div>
+     <div class="small">Retirer ces 3 chemins fait perdre au modèle transparent</div>
+     <div class="big" id="heroNec"></div>
+     <div class="small">de l'effet des chemins · boîte noire : <b id="heroNecB"></b></div>
+    </div>
+    <p class="small mute" id="heroCount" style="margin:0"></p>
+   </div>
+  </div>
+ </div>
+</header>
+
+<nav class="nav" aria-label="Sections">
+ <a href="#graphe">Le graphe</a><a href="#temps">Le temps</a><a href="#modeles">Les 4 familles de modèles</a><a href="#unites">Expliquer</a><a href="#mesurer">Mesurer</a><a href="#movielens">Résultats</a><a href="#loi">La loi</a><a href="#structure">La structure</a><a href="#regle">La règle</a><a href="#consensus">Consensus</a><a href="#final">Résultat final</a><a href="#limites">Limites</a>
+</nav>
+
+<main>
+
+<section class="band" id="graphe">
+ <div class="wrap two">
+  <div>
+   <h2>Étape 1–2 : un graphe de films dans Neo4j</h2>
+   <p>Les données sont le jeu « Recommendations » de Neo4j : les notes de <b>MovieLens</b> enrichies des acteurs, réalisateurs et genres (TMDB). <b>671 utilisateurs</b>, <b>9 125 films</b>, <b>100 004 notes</b> de 1995 à 2016.</p>
+   <p>La question posée au graphe : <b>« cet utilisateur va-t-il aimer ce film ? »</b> (note ≥ 4). On crée donc une relation dérivée <span class="tag">LIKES</span> pour chaque note ≥ 4 : 51 568 au total. Prédire, c'est deviner une arête <b>LIKES</b> qui n'existe pas encore.</p>
+   <p>Un film est « recommandé » s'il entre dans les <b>dix premiers</b> de la liste de l'utilisateur. C'est cette décision qu'on cherche ensuite à expliquer.</p>
+  </div>
+  <figure>
+   <svg class="dia" viewBox="0 0 560 330" role="img" aria-label="Schéma du Property Graph : User, Movie, Genre, Person">
+    <defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker>
+    <marker id="arh" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="var(--hot)"/></marker></defs>
+    <g fill="none" stroke-width="2" style="color:var(--mute)">
+     <path d="M118 92 C200 40 260 40 330 78" stroke="currentColor" marker-end="url(#ar)"/>
+     <path d="M118 120 C200 160 260 150 330 118" stroke="var(--hot)" stroke-width="4" marker-end="url(#arh)"/>
+     <path d="M400 140 L400 228" stroke="currentColor" marker-end="url(#ar)"/>
+     <path d="M190 262 L326 116" stroke="currentColor" marker-end="url(#ar)"/>
+    </g>
+    <g font-weight="700">
+     <circle cx="80" cy="105" r="40" fill="var(--em)"/><text x="80" y="110" text-anchor="middle" fill="#fff" style="stroke:none">User</text>
+     <text x="80" y="168" text-anchor="middle" fill="currentColor" font-weight="500">671</text>
+     <rect x="332" y="70" width="136" height="70" rx="12" fill="var(--ink)"/><text x="400" y="110" text-anchor="middle" fill="var(--bg)" style="stroke:none">Movie</text>
+     <text x="485" y="66" fill="currentColor" font-weight="500">9 125</text>
+     <rect x="350" y="230" width="100" height="44" rx="22" fill="var(--pk)" stroke="var(--hot)"/><text x="400" y="257" text-anchor="middle" fill="var(--ink)" style="stroke:none">Genre</text>
+     <text x="460" y="257" fill="currentColor" font-weight="500">20</text>
+     <rect x="90" y="240" width="110" height="44" rx="8" fill="var(--card)" stroke="currentColor"/><text x="145" y="267" text-anchor="middle" fill="currentColor" style="stroke:none">Person</text>
+     <text x="145" y="306" text-anchor="middle" fill="currentColor" font-weight="500">19 047 acteurs / réalisateurs</text>
+    </g>
+    <g font-size="13" fill="currentColor">
+     <text x="222" y="40" text-anchor="middle">RATED · 100 004</text>
+     <text x="222" y="170" text-anchor="middle" fill="var(--hot)" font-weight="700">LIKES (note ≥ 4) · 51 568</text>
+     <text x="410" y="190">IN_GENRE</text>
+     <text x="262" y="214" text-anchor="end">ACTED_IN / DIRECTED</text>
+    </g>
+   </svg>
+   <figcaption>Le schéma du graphe. En rose, la seule relation utilisateur–film que lisent les modèles et les explications.</figcaption>
+  </figure>
+ </div>
+</section>
+
+<section class="band tint" id="temps">
+ <div class="wrap two">
+  <figure>
+   <svg class="dia" viewBox="0 0 560 300" role="img" aria-label="Chaque utilisateur a un instant de prédiction après 80 % de ses notes ; les utilisateurs sont rangés chronologiquement en apprentissage, validation, test">
+    <g font-size="13" fill="currentColor">
+     <text x="10" y="24" font-weight="700">Un utilisateur</text>
+     <g id="dots"></g>
+     <line x1="408" y1="40" x2="408" y2="104" stroke="var(--hot)" stroke-width="3"/>
+     <text x="408" y="122" text-anchor="middle" fill="var(--hot)" font-weight="700">instant de prédiction t</text>
+     <text x="200" y="98" text-anchor="middle">80 % : historique (connu)</text>
+     <text x="480" y="98" text-anchor="middle">20 % : à deviner</text>
+     <text x="10" y="176" font-weight="700">Tous les utilisateurs, rangés selon t</text>
+     <rect x="10" y="190" width="324" height="46" rx="6" fill="var(--em)"/><text x="172" y="218" text-anchor="middle" fill="#fff" style="stroke:none" font-weight="700">apprentissage · 60 %</text>
+     <rect x="338" y="190" width="106" height="46" rx="6" fill="var(--pk)" stroke="var(--hot)"/><text x="391" y="218" text-anchor="middle" fill="var(--ink)" style="stroke:none" font-weight="700">validation</text>
+     <rect x="448" y="190" width="104" height="46" rx="6" fill="var(--ink)"/><text x="500" y="218" text-anchor="middle" fill="var(--bg)" style="stroke:none" font-weight="700">test</text>
+     <text x="10" y="262">1996</text><text x="338" y="262">2006</text><text x="448" y="262">2012</text><text x="552" y="262" text-anchor="end">2016</text>
+     <text x="10" y="290" class="mute">381 / 117 / 133 utilisateurs évaluables</text>
+    </g>
+   </svg>
+   <figcaption>Chaque utilisateur a son propre « maintenant ». Le modèle ne voit que le graphe tel qu'il était à cet instant, pour tout le monde.</figcaption>
+  </figure>
+  <div>
+   <h2>Ne jamais tricher avec le futur</h2>
+   <p>Le piège classique : couper toutes les notes à une même date. Ici ça ne marche pas, car <b>411 des 671 utilisateurs</b> ont noté tous leurs films en moins d'une journée (durée médiane : 73 minutes). Avec une coupe globale, seuls <b>22 utilisateurs</b> auraient à la fois un passé et un futur.</p>
+   <p>La solution adoptée : <b>un instant de prédiction par utilisateur</b>, placé après 80 % de ses notes. La prédiction est calculée sur l'<b>instantané G(t)</b>, le graphe qui ne contient que ce qui existait avant t. Les utilisateurs sont ensuite répartis chronologiquement : les plus anciens pour apprendre, les plus récents pour tester.</p>
+   <p>Les notes IMDb et le box-office des films sont exclus : ce sont des chiffres mesurés après coup. Quatre requêtes de contrôle vérifient qu'aucune information future ne fuit : <b>zéro violation</b>.</p>
+  </div>
+ </div>
+</section>
+
+<section class="band" id="modeles">
+ <div class="wrap">
+  <h2>Étape 3 : quatre familles de modèles pour prédire</h2>
+  <p class="lead">Pour savoir si une explication par le graphe est <b>fidèle</b>, il faut l'essayer sur un modèle dont on connaît le calcul et sur un modèle dont on ne le connaît pas. Onze prédicteurs ont été comparés, rangés ici en quatre familles.</p>
+  <div class="grid4" style="margin-top:22px" id="fam"></div>
+  <div class="two" style="margin-top:28px">
+   <div>
+    <h3>Qualité de prédiction (AUC, utilisateurs de test)</h3>
+    <p class="small mute">0,5 = hasard, 1 = parfait. Les deux modèles retenus pour la suite sont en couleur pleine.</p>
+    <div class="rows" id="aucRows"></div>
+   </div>
+   <div>
+    <h3>Ce qu'il faut retenir</h3>
+    <p><b>Plus on pénalise les « hubs »</b> (films et utilisateurs très connectés), meilleure est la prédiction : de 0,785 (simple comptage) à 0,851 (marche aléatoire), sans rien apprendre.</p>
+    <p><b>Le modèle transparent appris (0,866) et la boîte noire (0,841) sont de qualité comparable</b> : on explique des prédictions raisonnables, pas des prédictions au hasard.</p>
+    <p>Distinguer, parmi les films qu'un utilisateur va voir, ceux qu'il aimera de ceux qu'il n'aimera pas reste difficile pour tous (AUC ≤ 0,57) : la structure prédit surtout <b>quels films seront vus</b>.</p>
+    <p class="say"><b>Pas de deep learning ni de GNN dans ce projet.</b> La boîte noire est FastRP : une propagation de vecteurs aléatoires dans le graphe, sans apprentissage, suivie d'une régression logistique. C'est le cousin non appris d'un GNN ; le rapport le signale dans ses limites.</p>
+   </div>
+  </div>
+ </div>
+</section>
+
+<section class="band pink" id="unites">
+ <div class="wrap">
+  <h2>Étape 4 : quatre façons de dire « pourquoi »</h2>
+  <p class="lead">Une explication est un morceau du graphe. On peut le découper finement (une arête) ou grossièrement (une famille entière de chemins). Voici le même petit graphe, quatre fois, avec en rose ce que montre chaque type d'explication.</p>
+  <div class="grid4" style="margin-top:20px" id="units"></div>
+  <div class="grid2" style="margin-top:22px">
+   <div class="box">
+    <h3>Stratégies qui lisent seulement la structure</h3>
+    <p>Rapides (moins d'une milliseconde une fois les chemins énumérés), sans interroger le modèle : <b>chemins au hasard</b> (la référence indispensable), <b>top-k chemins</b> qui évitent les hubs (poids 1/(d(m₁)·d(x)), l'idée de PaGE-Link), <b>voisins de l'utilisateur</b>, <b>voisins du film</b>, <b>faisceaux</b>, <b>méta-chemins</b>.</p>
+   </div>
+   <div class="box">
+    <h3>Stratégies qui interrogent le modèle</h3>
+    <p><b>Chemins exacts</b> (vraie contribution, modèle transparent seulement), <b>occlusion</b> (on retire 30 arêtes une à une, ~29 appels au modèle) et <b>contrefactuel glouton</b> (« sans ces relations, le film ne serait plus recommandé », jusqu'à 300 appels).</p>
+   </div>
+  </div>
+  <p class="small" style="margin-top:14px">Chaque explication est aussi une <b>requête Cypher</b>, et chaque test « que se passe-t-il sans ces arêtes ? » est une <b>transaction annulée</b> dans Neo4j : on supprime, on recalcule, on annule. La base n'est jamais modifiée.</p>
+ </div>
+</section>
+
+<section class="band" id="mesurer">
+ <div class="wrap two">
+  <div>
+   <h2>Étape 5 : une bonne explication se mesure en touchant au graphe</h2>
+   <p>On ne demande pas si l'explication « a l'air juste ». On <b>modifie le graphe</b> et on regarde ce que fait le modèle. Essayez :</p>
+   <div class="btns" role="group" aria-label="Intervention">
+    <button id="b0" aria-pressed="true">Graphe complet</button>
+    <button id="b1" aria-pressed="false">Retirer l'explication</button>
+    <button id="b2" aria-pressed="false">Garder seulement l'explication</button>
+   </div>
+   <div class="small">Score du film recommandé</div>
+   <div class="meter"><i id="mt" style="width:90%"></i><b id="mtv">90</b></div>
+   <p id="mtx" class="small" style="min-height:4.8em"></p>
+   <p class="small mute">Exemple schématique ; les vrais chiffres sont plus bas.</p>
+  </div>
+  <div>
+   <figure><svg class="dia" id="interv" viewBox="0 0 520 300" role="img" aria-label="Graphe où l'on retire ou garde l'explication"></svg>
+   <figcaption>En rose, l'explication (un faisceau). En pointillés, ce qu'on a retiré.</figcaption></figure>
+   <div class="grid2" style="margin-top:12px">
+    <div class="box"><h3>Nécessité</h3><p>On <b>retire</b> l'explication. Si le score s'effondre, elle était nécessaire. Version décision : le film <b>sort du top 10</b> (« bascule »).</p></div>
+    <div class="box"><h3>Suffisance</h3><p>On <b>ne garde qu'elle</b> parmi tous les chemins. Si le score tient, elle suffit. Version décision : le film <b>reste dans le top 10</b> (« maintien »).</p></div>
+    <div class="box"><h3>Stabilité, taille, coût</h3><p>L'explication change-t-elle si on retire 1 à 5 % des arêtes au hasard ? Combien d'unités à lire (au plus 7) et combien d'arêtes réelles ? Combien d'appels au modèle ?</p></div>
+    <div class="box"><h3>Redondance N<sub>eff</sub></h3><p>Le <b>nombre effectif de chemins</b> : 1 si un seul chemin compte, n si n chemins pèsent autant. Calculé par une simple requête Cypher, sans le modèle.</p></div>
+   </div>
+  </div>
+ </div>
+</section>
+
+<section class="band tint" id="movielens">
+ <div class="wrap">
+  <h2>Étape 6 : les résultats sur MovieLens</h2>
+  <p class="lead">Pour les 133 utilisateurs de test, on explique les trois premières recommandations de chaque modèle (399 prédictions par modèle), avec chaque stratégie et chaque taille. Une recommandation repose en médiane sur <b>1 223 chemins</b> (modèle transparent) et <b>707</b> (boîte noire).</p>
+
+  <div class="grid2" style="margin-top:20px">
+   <figure class="box"><svg class="dia" id="exSimple" viewBox="0 0 400 240" role="img" aria-label="Prédiction peu redondante : 12 chemins, les trois meilleurs portent tout"></svg>
+    <figcaption><b>Peu redondant.</b> <i>Two Weeks Notice</i> pour l'utilisateur 11 : seulement 12 chemins (N<sub>eff</sub> = 1,4). Les 3 meilleurs (même réalisateur, mêmes acteurs que <i>Music and Lyrics</i>) portent <b>100 %</b> de l'effet.</figcaption></figure>
+   <figure class="box"><svg class="dia" id="exRed" viewBox="0 0 400 240" role="img" aria-label="Prédiction redondante : 1122 chemins, les trois meilleurs ne portent que 10 %"></svg>
+    <figcaption><b>Très redondant.</b> <i>American Beauty</i> pour l'utilisateur 26 : 1 122 chemins (N<sub>eff</sub> = 355). Les 3 meilleurs n'en portent que <b>10 %</b> ; le faisceau de <i>Fight Club</i> (71 chemins) en porte <b>76 %</b>.</figcaption></figure>
+  </div>
+
+  <div class="two" style="margin-top:28px">
+   <div>
+    <h3>Nécessité et suffisance, à taille égale (3 unités, 1 méta-chemin)</h3>
+    <div class="legend"><span style="--c:var(--em)">modèle transparent</span><span style="--c:var(--ink)">boîte noire FastRP</span></div>
+    <p class="small mute" style="margin:0 0 6px">Part de l'effet des chemins. 1 = autant que tous les chemins. Au-delà de 1, la barre est tronquée.</p>
+    <div class="rows" id="nsRows"></div>
+   </div>
+   <div>
+    <h3>Cinq constats</h3>
+    <ol style="padding-left:20px;margin:0">
+     <li><p><b>Transparent : 3 chemins suffisent mais ne sont pas nécessaires.</b> Gardés seuls, ils restaurent 0,98 de l'effet ; retirés, ils n'en font perdre que 0,18. Le film ne sort du top 10 que dans 15 % des cas.</p></li>
+     <li><p><b>Boîte noire : les « meilleurs » chemins ne font pas mieux que le hasard.</b> 0,03 de nécessité dans les deux cas, intervalles de confiance qui se recouvrent.</p></li>
+     <li><p><b>Les voisins seuls ne suffisent jamais</b> : des arêtes isolées ne forment aucun chemin complet (suffisance 0 pour le transparent).</p></li>
+     <li><p><b>Les faisceaux font les deux.</b> Sans 3 faisceaux, le film quitte le top 10 dans <b>99 %</b> (transparent) et <b>97 %</b> (boîte noire) des cas. Prix : 312 et 163 arêtes derrière 3 phrases.</p></li>
+     <li><p><b>Un méta-chemin est fidèle parce qu'il dit presque tout</b> : 0,98 de nécessité, mais 96 % du poids et 1 613 arêtes. C'est un résumé, pas une sélection.</p></li>
+    </ol>
+   </div>
+  </div>
+
+  <div class="grid3" style="margin-top:22px">
+   <div class="box"><h3>Allonger la liste ne sert à rien</h3><p>Même avec <b>20 chemins</b>, la nécessité plafonne à 0,33 (transparent) et 0,16 (boîte noire). <b>Un seul faisceau</b> (0,52) fait mieux que vingt chemins.</p></div>
+   <div class="box"><h3>La suffisance classique trompe</h3><p>En gardant 90 % des autres arêtes (fidélité robuste), l'avantage des 3 meilleurs chemins sur le hasard disparaît presque : 0,050 contre 0,075. Le chiffre classique mesurait surtout un graphe artificiellement vidé.</p></div>
+   <div class="box"><h3>Stable, mais pas forcément fidèle</h3><p>Après retrait de 1 % des arêtes, les 3 meilleurs chemins restent à 91 % les mêmes (Jaccard 0,91) ; le hasard, à 1 %. Pourtant, pour la boîte noire, ils ne sont pas plus fidèles que le hasard.</p></div>
+  </div>
+
+  <div class="two" style="margin-top:22px">
+   <div class="box">
+    <h3>Pourquoi l'heuristique échoue pour la boîte noire</h3>
+    <p>On a mesuré l'importance réelle de chaque chemin. Parmi les 10 chemins les plus importants, le poids « anti-hubs » en retrouve <b>80 %</b> pour le modèle transparent (hasard : 14 %), mais <b>10 %</b> seulement pour la boîte noire (hasard : 3 %).</p>
+    <p>FastRP normalise ses vecteurs à chaque étape et mélange des centaines de chemins : retirer un chemin ne change presque rien. Elle s'appuie surtout sur les arêtes qui touchent l'utilisateur et le film, et sur la <b>popularité</b> du film (40 % de ses contributions positives).</p>
+    <p style="margin:0"><b>Une heuristique structurelle n'est fidèle qu'au modèle qui calcule comme elle.</b></p>
+   </div>
+   <div class="box">
+    <h3>Les modèles interrogés ne trouvent pas mieux</h3>
+    <p><b>Occlusion</b> (3 arêtes, 29 appels) : nécessité 0,24 (transparent) et 0,08 (boîte noire).</p>
+    <p><b>Contrefactuel glouton</b> (jusqu'à 10 arêtes retirées) : le film ne sort du top 10 que dans <b>34,6 %</b> et <b>17,3 %</b> des cas, pour 209 et 246 appels.</p>
+    <p style="margin:0">Dans un graphe redondant, <b>aucun petit ensemble d'arêtes</b> ne fait basculer la décision la plupart du temps. Il faut agréger.</p>
+   </div>
+  </div>
+ </div>
+</section>
+
+<section class="band" id="loi">
+ <div class="wrap two">
+  <div>
+   <h2>La loi de redondance</h2>
+   <p class="lead"><b>Plus il y a de chemins, moins trois chemins comptent.</b></p>
+   <p>Sur MovieLens, la nécessité des 3 meilleurs chemins chute de <b>0,94</b> (moins de 30 chemins effectifs) à <b>0,03</b> (plus de 1 000). Corrélation avec log N<sub>eff</sub> : <b>−0,94</b> pour le modèle transparent.</p>
+   <p>Sur les graphes synthétiques où seule la densité varie, la courbe suit une <b>loi de puissance</b> : nécessité ∝ N<sub>eff</sub><sup>−b</sup>, avec b = 0,40 (transparent, R² = 0,99) et b = 0,67 (boîte noire, R² = 0,90).</p>
+   <p class="small mute">Sur les 57 graphes, la tendance reste (b = 0,42 et 0,67) mais l'ajustement est moins bon : à redondance égale, communautés et bruit comptent aussi. N<sub>eff</sub> est le meilleur indicateur, pas la seule cause.</p>
+   <div class="legend"><span style="--c:var(--em)">transparent</span><span style="--c:var(--ink)">boîte noire</span><span style="--c:transparent;border-top:2px dashed var(--mute);padding-top:2px">pointillés : graphes synthétiques (densité)</span></div>
+  </div>
+  <figure>
+   <div class="fig" style="min-height:360px"><svg id="lawSvg" role="img" aria-label="Nécessité des 3 meilleurs chemins en fonction du nombre effectif de chemins, échelle log : décroissance nette"></svg></div>
+   <figcaption>Nécessité des 3 meilleurs chemins selon N<sub>eff</sub> (échelle logarithmique). Traits pleins : MovieLens par tranche ; pointillés : graphes synthétiques, degré moyen de 8 à 80.</figcaption>
+  </figure>
+ </div>
+</section>
+
+<section class="band pink" id="structure">
+ <div class="wrap">
+  <h2>Étape 7 : ce que la forme du graphe change</h2>
+  <p class="lead">57 graphes synthétiques (un paramètre modifié à la fois, 3 graines chacun, 21 092 prédictions) et des versions modifiées de MovieLens. Les deux modèles sont réentraînés sur chaque graphe.</p>
+  <div class="grid3" style="margin-top:18px" id="struct"></div>
+  <div class="two" style="margin-top:22px">
+   <div class="box">
+    <h3>Le paradoxe de la densité</h3>
+    <p>De 8 à 80 films aimés par utilisateur, l'AUC <b>monte</b> (0,88 → 0,93) mais la nécessité de 3 chemins <b>s'effondre</b> (0,38 → 0,05). Sur MovieLens réduit au quart, c'est l'inverse : N<sub>eff</sub> 392 → 11, nécessité 0,18 → 0,53, AUC 0,866 → 0,785.</p>
+    <p style="margin:0"><b>Mieux on prédit, moins on peut expliquer par quelques chemins.</b></p>
+   </div>
+   <div class="box">
+    <h3>Le piège du bruit : fidèle mais pas plausible</h3>
+    <p>En ajoutant des <span class="tag">LIKES</span> aléatoires, la nécessité des 3 meilleurs chemins <b>augmente</b> (0,18 → 0,53)… parce que ces faux liens passent par des films rares, que la pénalité des hubs favorise. Avec 25 % de bruit, <b>61 %</b> des explications citent un faux lien ; avec 100 %, <b>95 %</b>.</p>
+    <p style="margin:0">L'explication décrit bien le modèle, mais pas la réalité. Elle sert alors à <b>diagnostiquer</b> le modèle : il donne trop de poids aux nœuds rares.</p>
+   </div>
+  </div>
+ </div>
+</section>
+
+<section class="band" id="regle">
+ <div class="wrap">
+  <h2>Étape 8 : une règle qui choisit le bon niveau tout seul</h2>
+  <p class="lead">Aucune taille fixe ne convient. La règle range les explications de la plus fine à la plus agrégée, puis s'arrête à la <b>première qui est à la fois nécessaire et suffisante</b>.</p>
+  <div class="ladder" style="margin:20px 0 8px" aria-label="Échelle des explications">
+   <div class="st" style="background:var(--card);color:var(--em)"><span>1</span><span>2</span><span>3</span><span>5</span><span>7</span><b style="align-self:center;color:var(--ink);padding:0 6px">chemins</b></div>
+   <div class="arrow" aria-hidden="true">→</div>
+   <div class="st" style="background:var(--pk);color:var(--hot)"><span>1</span><span>2</span><span>3</span><span>5</span><span>7</span><b style="align-self:center;color:var(--ink);padding:0 6px">faisceaux</b></div>
+   <div class="arrow" aria-hidden="true">→</div>
+   <div class="st" style="background:var(--card);color:var(--ink)"><span>1</span><span>2</span><span>3</span><b style="align-self:center;padding:0 6px">méta-chemins</b></div>
+  </div>
+  <div class="grid3" style="margin-top:16px">
+   <div class="box"><span class="tag">guidée par le modèle</span><p>Teste chaque échelon par deux interventions (retirer, garder seul). Fiable, mais <b>13 à 16 appels</b> au modèle.</p></div>
+   <div class="box"><span class="tag">guidée par la structure</span><p>Aucun appel : s'arrête quand l'explication couvre assez du poids des chemins. Réussit, mais se réfugie dans le <b>méta-chemin</b> (75 à 92 % des cas, ~1 000+ arêtes).</p></div>
+   <div class="box" style="border:2px solid var(--em)"><span class="tag em">hybride · retenue</span><p><b>La structure choisit où commencer</b> (si N<sub>eff</sub> ≥ 30, on saute les chemins isolés), <b>le modèle décide où s'arrêter</b>. Même réussite, <b>5 à 6 appels</b>.</p></div>
+  </div>
+
+  <div class="two" style="margin-top:26px">
+   <div>
+    <h3>Réussite (critère décisionnel, MovieLens test)</h3>
+    <p class="small mute">Le film sort du top 10 sans l'explication et y reste avec elle seule, en au plus 7 unités.</p>
+    <div class="legend"><span style="--c:var(--em)">transparent</span><span style="--c:var(--ink)">boîte noire</span></div>
+    <div class="rows" id="ruleRows"></div>
+   </div>
+   <div>
+    <h3>Taille et coût</h3>
+    <div class="scroll"><table class="stack">
+     <thead><tr><th>Règle</th><th class="n">Unités</th><th class="n">Arêtes</th><th class="n">Appels</th></tr></thead>
+     <tbody id="ruleTab"></tbody>
+    </table></div>
+    <p class="small mute" style="margin-top:8px">Valeurs « transparent / boîte noire », moyennes par prédiction. L'hybride donne des explications 3,8 à 4,4 fois plus petites qu'un méta-chemin.</p>
+   </div>
+  </div>
+
+  <div class="two" style="margin-top:26px">
+   <div>
+    <h3>Le niveau choisi suit la redondance</h3>
+    <p>Pour le modèle transparent : sous 30 chemins effectifs, la règle retient <b>toujours des chemins</b> ; entre 30 et 100, encore 36 % du temps ; au-delà, presque toujours des <b>faisceaux</b>, et un méta-chemin dans 32 % des cas au-dessus de 1 000.</p>
+    <p>Sur les 57 graphes synthétiques, <b>sans aucun nouveau réglage</b>, l'hybride réussit dans <b>100 %</b> (transparent) et <b>98,7 %</b> (boîte noire) des cas. Les échecs restants : aucune explication de l'échelle ne marchait.</p>
+   </div>
+   <div class="box">
+    <h3>Exécutée pour de vrai dans Neo4j</h3>
+    <p>Sur 20 prédictions couvrant toute la gamme de redondance : <b>100 % de réussite</b>, la <b>même explication</b> que le calcul en Python dans 100 % des cas, <b>1,6 s</b> en médiane. Phrases produites :</p>
+    <p class="say"><b>N<sub>eff</sub> = 1</b> · <i>Starbuck</i> : « vous avez aimé <i>Delivery Man</i>, du même réalisateur (Ken Scott) ».</p>
+    <p class="say"><b>N<sub>eff</sub> = 213</b> · <i>The Silence of the Lambs</i> : « vous avez aimé <i>The Shawshank Redemption</i>, que 145 chemins relient à ce film ».</p>
+    <p class="say" style="margin-bottom:0"><b>N<sub>eff</sub> = 2 269</b> · <i>The Shawshank Redemption</i> : cinq films aimés (<i>The Fugitive</i>, <i>Forrest Gump</i>, <i>The Silence of the Lambs</i>, <i>Pulp Fiction</i>, <i>The Usual Suspects</i>), chacun relié par 88 à 155 chemins.</p>
+   </div>
+  </div>
+ </div>
+</section>
+
+<section class="band tint" id="consensus">
+ <div class="wrap">
+  <h2>Le consensus : ce que toutes les expériences disent ensemble</h2>
+  <p class="lead">Chaque constat ci-dessous a été retrouvé dans plusieurs expériences indépendantes : le graphe réel, les graphes synthétiques, MovieLens modifié, et cinq réentraînements avec des graines aléatoires différentes.</p>
+  <div class="cons" style="margin-top:18px" id="cons"></div>
+ </div>
+</section>
+
+<section class="band final" id="final">
+ <div class="wrap two">
+  <div>
+   <h2>Le résultat final</h2>
+   <p class="quote">On peut expliquer une prédiction par le graphe, à condition de ne pas fixer la taille de l'explication à l'avance.</p>
+   <p>La structure dit <b>où chercher</b> : si peu de chemins comptent (N<sub>eff</sub> faible), quelques chemins suffisent ; sinon, il faut parler en <b>faisceaux</b> (« vous avez aimé X, que 145 chemins relient à ce film »). Le modèle dit <b>quand s'arrêter</b>.</p>
+   <p>La règle hybride donne une explication <b>nécessaire, suffisante et lisible</b> (≤ 7 unités, 1,7 à 2,5 en moyenne) pour <b>100 %</b> des prédictions de test de MovieLens, et au moins <b>98,7 %</b> sur les graphes synthétiques.</p>
+  </div>
+  <div class="grid2">
+   <div class="box"><h3>« 3 chemins »</h3><p>14,3 % de réussite (transparent)<br>0 % (boîte noire)</p></div>
+   <div class="box"><h3>« 3 faisceaux »</h3><p>88,2 % (transparent)<br>68,7 % (boîte noire)</p></div>
+   <div class="box"><h3>« 1 méta-chemin »</h3><p>98–100 %, mais 1 000 à 1 600 arêtes : ne sélectionne rien</p></div>
+   <div class="box" style="border-color:var(--em);border-width:2px"><h3>Règle hybride</h3><p>100 % et 100 %<br>240 à 364 arêtes, 5–6 appels</p></div>
+  </div>
+ </div>
+</section>
+
+<section class="band" id="limites">
+ <div class="wrap two">
+  <div>
+   <h2>Les limites, honnêtement</h2>
+   <ul style="padding-left:20px;margin:0">
+    <li><p><b>Un seul graphe réel</b>, petit (671 utilisateurs), un seul domaine.</p></li>
+    <li><p><b>Deux familles de modèles seulement</b> : pas de GNN, pas d'explicateur appris (GNNExplainer, PGExplainer, PaGE-Link). Les conclusions sur « la boîte noire » valent pour FastRP.</p></li>
+    <li><p><b>Chemins de longueur 3</b> uniquement, alors que la boîte noire lit des marches plus longues.</p></li>
+    <li><p><b>Pas de réentraînement</b> après intervention : on explique une prédiction, pas l'apprentissage.</p></li>
+    <li><p><b>Compréhensibilité non mesurée</b> : « ≤ 7 unités » est un substitut ; seule une étude avec de vrais lecteurs trancherait.</p></li>
+    <li><p><b>On explique le modèle, pas l'utilisateur</b> : seules 5 à 9 % des recommandations expliquées ont vraiment été aimées ensuite.</p></li>
+   </ul>
+  </div>
+  <div>
+   <h2>Petit glossaire</h2>
+   <dl>
+    <dt>Chemin</dt><dd>vous → film aimé → intermédiaire (utilisateur, genre, acteur, réalisateur) → film recommandé.</dd>
+    <dt>Faisceau</dt><dd>tous les chemins qui passent par un même film aimé.</dd>
+    <dt>Méta-chemin</dt><dd>toute une famille de chemins (ex. tous ceux qui passent par d'autres utilisateurs).</dd>
+    <dt>N<sub>eff</sub></dt><dd>nombre effectif de chemins : combien de chemins pèsent vraiment.</dd>
+    <dt>Nécessité</dt><dd>ce qu'on perd en retirant l'explication.</dd>
+    <dt>Suffisance</dt><dd>ce qu'on garde avec l'explication seule.</dd>
+    <dt>Hub</dt><dd>nœud très connecté (film très populaire, utilisateur très actif).</dd>
+    <dt>AUC</dt><dd>probabilité qu'un film aimé soit mieux classé qu'un film non aimé.</dd>
+   </dl>
+  </div>
+ </div>
+</section>
+
+</main>
+
+<footer class="band tint">
+ <div class="wrap">
+  <p style="margin:0">Projet « Peut-on expliquer une prédiction à partir d'un graphe ? » — Université Paris Dauphine – PSL. Tous les chiffres viennent de <code>rapport/rapport.pdf</code> et de <code>results/</code> du dépôt.</p>
+ </div>
+</footer>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const fr=(x,d=2)=>x.toLocaleString('fr-FR',{minimumFractionDigits:d,maximumFractionDigits:d});
+const NS='http://www.w3.org/2000/svg';
+
+/* ---------- Hero: redundancy slider ---------- */
+const bins=[
+ {lab:'moins de 30',nT:.94,nB:.12,cT:54,cB:18,draw:4},
+ {lab:'30 à 100',nT:.21,nB:.03,cT:14,cB:48,draw:22},
+ {lab:'100 à 300',nT:.08,nB:.03,cT:94,cB:187,draw:70},
+ {lab:'300 à 1 000',nT:.04,nB:.01,cT:206,cB:135,draw:170},
+ {lab:'plus de 1 000',nT:.03,nB:.00,cT:31,cB:11,draw:320}];
+let seed=7;const rnd=()=>(seed=seed*16807%2147483647)/2147483647;
+const hs=$('#heroSvg');
+function drawHero(){
+ const W=hs.clientWidth,H=hs.clientHeight;if(!W||!H)return;
+ const b=bins[+$('#neff').value];seed=11;
+ const ux=Math.max(36,W*.07),mx=W-Math.max(36,W*.07),cy=H/2;
+ const nF=Math.min(16,3+Math.round(b.draw/12)),nX=Math.min(22,3+Math.round(b.draw/9));
+ const fx=ux+(mx-ux)*.33,xx=ux+(mx-ux)*.66,pad=34;
+ const F=[...Array(nF)].map((_,i)=>({x:fx,y:nF==1?cy:pad+(H-2*pad)*i/(nF-1)}));
+ const X=[...Array(nX)].map((_,i)=>({x:xx,y:nX==1?cy:pad+(H-2*pad)*i/(nX-1)}));
+ const top=[[1,0],[Math.min(2,nF-1),Math.min(1,nX-1)],[Math.min(nF-1,3),Math.min(nX-1,2)]];
+ let g='';
+ for(let k=0;k<b.draw;k++){const f=F[Math.floor(rnd()*nF)],x=X[Math.floor(rnd()*nX)];
+  g+=`<path d="M${ux} ${cy} C${(ux+f.x)/2} ${cy} ${(ux+f.x)/2} ${f.y} ${f.x} ${f.y} S${(f.x+x.x)/2} ${x.y} ${x.x} ${x.y} S${(x.x+mx)/2} ${cy} ${mx} ${cy}" fill="none" stroke="var(--mute)" stroke-opacity="${Math.max(.12,.55-b.draw/700)}" stroke-width="1.2"/>`}
+ for(const [i,j] of top){const f=F[i],x=X[j];
+  g+=`<path d="M${ux} ${cy} C${(ux+f.x)/2} ${cy} ${(ux+f.x)/2} ${f.y} ${f.x} ${f.y} S${(f.x+x.x)/2} ${x.y} ${x.x} ${x.y} S${(x.x+mx)/2} ${cy} ${mx} ${cy}" fill="none" stroke="var(--hot)" stroke-width="3.5"/>`}
+ F.forEach(f=>g+=`<rect x="${f.x-9}" y="${f.y-6}" width="18" height="12" rx="3" fill="var(--ink)"/>`);
+ X.forEach(x=>g+=`<circle cx="${x.x}" cy="${x.y}" r="5.5" fill="var(--bg)" stroke="var(--mute)" stroke-width="2"/>`);
+ g+=`<circle cx="${ux}" cy="${cy}" r="22" fill="var(--em)"/><text x="${ux}" y="${cy+5}" text-anchor="middle" fill="#fff" font-weight="800" font-size="14" style="stroke:none">Vous</text>`;
+ g+=`<rect x="${mx-26}" y="${cy-18}" width="52" height="36" rx="7" fill="var(--hot)"/><text x="${mx}" y="${cy+5}" text-anchor="middle" fill="#fff" font-weight="800" font-size="14" style="stroke:none">Film</text>`;
+ if(W>520){g+=`<text x="${fx}" y="18" text-anchor="middle" font-size="13" fill="var(--mute)">films aimés</text><text x="${xx}" y="18" text-anchor="middle" font-size="13" fill="var(--mute)">intermédiaires</text>`}
+ hs.innerHTML=g;
+}
+function heroRead(){const b=bins[+$('#neff').value];
+ $('#neffLab').textContent=b.lab;
+ $('#heroNec').textContent=Math.round(b.nT*100)+' %';
+ $('#heroNecB').textContent=Math.round(b.nB*100)+' %';
+ $('#heroCount').textContent=`${b.cT} prédictions du modèle transparent (sur 399) sont dans cette tranche ; ${b.cB} pour la boîte noire. Le dessin montre ${b.draw} chemins.`;
+ drawHero()}
+$('#neff').addEventListener('input',heroRead);
+const roHero=new ResizeObserver(drawHero);roHero.observe(hs);heroRead();
+
+/* ---------- Model families ---------- */
+const fams=[
+ {t:'Statistique',d:'Aucune lecture des chemins : tirer au hasard, ou recommander les films les plus aimés (popularité). Les références de base.',pic:'stat'},
+ {t:'Heuristiques de graphe',d:'Compter les chemins u → film aimé → intermédiaire → m, en pénalisant plus ou moins les hubs (comptage, Adamic-Adar, racine, marche aléatoire). Rien n\'est appris.',pic:'heur'},
+ {t:'Machine learning transparent',d:'Les mêmes chemins, triés en 5 familles (collaboratif, genre, acteur, réalisateur, mixte), pondérées par une régression logistique. Chaque chemin a une contribution exacte : c\'est la vérité terrain. Calculable en Cypher.',pic:'ml',tag:'em'},
+ {t:'Boîte noire à plongements',d:'FastRP (comme dans Neo4j GDS) donne un vecteur à chaque nœud en propageant des vecteurs aléatoires ; une régression logistique lit le produit utilisateur × film. Aucune décomposition simple en chemins.',pic:'bb',tag:'bk'}];
+const famPic={
+ stat:`<rect x="20" y="70" width="22" height="30" fill="var(--mute)"/><rect x="50" y="40" width="22" height="60" fill="var(--mute)"/><rect x="80" y="20" width="22" height="80" fill="var(--hot)"/><rect x="110" y="55" width="22" height="45" fill="var(--mute)"/><text x="150" y="40" font-size="12" fill="currentColor">films</text><text x="150" y="56" font-size="12" fill="currentColor">populaires</text>`,
+ heur:`<circle cx="22" cy="60" r="11" fill="var(--em)"/><rect x="70" y="20" width="18" height="12" rx="3" fill="var(--ink)"/><rect x="70" y="88" width="18" height="12" rx="3" fill="var(--ink)"/><circle cx="135" cy="26" r="6" fill="none" stroke="var(--mute)" stroke-width="2"/><circle cx="135" cy="94" r="6" fill="none" stroke="var(--mute)" stroke-width="2"/><rect x="180" y="52" width="22" height="16" rx="4" fill="var(--hot)"/><path d="M33 56 L70 26 M33 64 L70 94 M88 26 L129 26 M88 94 L129 94 M88 26 L129 94 M141 26 L180 58 M141 94 L180 62" stroke="currentColor" stroke-width="1.6" fill="none"/>`,
+ ml:`<circle cx="22" cy="60" r="11" fill="var(--em)"/><rect x="180" y="52" width="22" height="16" rx="4" fill="var(--hot)"/><path d="M33 60 C80 10 130 10 180 58" stroke="var(--em)" stroke-width="6" fill="none"/><path d="M33 60 C80 60 130 60 180 60" stroke="var(--em)" stroke-width="3" fill="none"/><path d="M33 62 C80 110 130 110 180 64" stroke="var(--em)" stroke-width="1.5" fill="none"/><text x="104" y="12" font-size="12" text-anchor="middle" fill="currentColor">β collab.</text><text x="104" y="116" font-size="12" text-anchor="middle" fill="currentColor">β genre</text>`,
+ bb:`<circle cx="22" cy="60" r="11" fill="var(--em)"/><rect x="180" y="52" width="22" height="16" rx="4" fill="var(--hot)"/><rect x="66" y="22" width="84" height="76" rx="10" fill="var(--ink)"/><g fill="var(--bg)">${[0,1,2,3].map(i=>[0,1,2,3].map(j=>`<rect x="${76+i*17}" y="${32+j*15}" width="11" height="9" rx="2" opacity="${.3+((i*7+j*3)%5)/7}"/>`).join('')).join('')}</g><path d="M33 60 L66 60 M150 60 L180 60" stroke="currentColor" stroke-width="2"/>`};
+$('#fam').innerHTML=fams.map(f=>`<div class="box"><svg class="dia" viewBox="0 0 220 120" role="img" aria-label="${f.t}" style="margin-bottom:10px">${famPic[f.pic]}</svg><h3>${f.t}</h3>${f.tag?`<span class="tag ${f.tag}">${f.tag=='em'?'retenu : « transparent »':'retenu : « boîte noire »'}</span>`:''}<p style="margin:0">${f.d}</p></div>`).join('');
+
+const auc=[
+ ['Statistique',[['Hasard',.499],['Popularité',.779]]],
+ ['Heuristiques de graphe',[['Comptage',.785],['Adamic-Adar',.803],['Racine',.823],['Marche aléatoire',.851]]],
+ ['ML transparent (chemins appris)',[['Adamic-Adar',.835],['Racine',.854],['Marche aléatoire',.866,'em']]],
+ ['Boîte noire FastRP',[['LIKES seules',.841,'bk'],['Hétérogène',.848]]]];
+$('#aucRows').innerHTML=auc.map(([g,r])=>`<div class="grp">${g}</div>`+r.map(([l,v,c])=>`<span class="lab">${l}</span><div class="bar"><i class="${c||'gr'}" style="width:${(v-.4)/.6*100}%;${c?'':'opacity:.45'}"></i></div><span class="num">${fr(v,3)}</span>`).join('')).join('');
+
+/* ---------- Mini graph used for units & intervention ---------- */
+const N={U:[40,120,'u','Vous'],F1:[150,45,'f','F1'],F2:[150,120,'f','F2'],F3:[150,195,'f','F3'],V1:[270,40,'v','user'],D:[270,95,'p','réal.'],V2:[270,150,'v','user'],G:[270,205,'g','genre'],M:[380,120,'m','Film']};
+const E=[['U','F1'],['U','F2'],['U','F3'],['F1','V1'],['F1','D'],['F2','V1'],['F2','V2'],['F3','G'],['F3','V2'],['V1','M'],['D','M'],['V2','M'],['G','M']];
+const key=(a,b)=>a+'-'+b;
+function mini(hiE,hiN,cut){
+ let s='';
+ for(const [a,b] of E){const [x1,y1]=N[a],[x2,y2]=N[b];const h=hiE.has(key(a,b)),c=cut&&cut.has(key(a,b));
+  s+=`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${h?'var(--hot)':'var(--mute)'}" stroke-width="${h?4:1.6}" ${c?'stroke-dasharray="4 5" stroke-opacity=".5"':''}/>`}
+ for(const [k,[x,y,t,l]] of Object.entries(N)){const h=hiN.has(k);
+  if(t=='u')s+=`<circle cx="${x}" cy="${y}" r="20" fill="var(--em)"/><text x="${x}" y="${y+5}" text-anchor="middle" fill="#fff" font-weight="800" style="stroke:none">${l}</text>`;
+  else if(t=='m')s+=`<rect x="${x-26}" y="${y-16}" width="52" height="32" rx="7" fill="var(--ink)"/><text x="${x}" y="${y+5}" text-anchor="middle" fill="var(--bg)" font-weight="800" style="stroke:none">${l}</text>`;
+  else if(t=='f')s+=`<rect x="${x-17}" y="${y-12}" width="34" height="24" rx="5" fill="${h?'var(--hot)':'var(--ink)'}"/><text x="${x}" y="${y+5}" text-anchor="middle" fill="${h?'#fff':'var(--bg)'}" font-weight="700" style="stroke:none">${l}</text>`;
+  else s+=`<circle cx="${x}" cy="${y}" r="9" fill="${t=='g'?'var(--pk)':'var(--bg)'}" stroke="${h?'var(--hot)':'var(--mute)'}" stroke-width="2.5"/><text x="${x+14}" y="${y+5}" fill="currentColor" font-size="13">${l}</text>`}
+ return s}
+const S=a=>new Set(a);
+const fais1=S(['U-F1','F1-V1','F1-D','V1-M','D-M']);
+const units=[
+ {t:'Voisin',ex:'« Vous avez aimé F1. »',e:S(['U-F1']),n:S(['F1']),edges:'1 arête',v:'Lisible, mais ne forme aucun chemin complet.'},
+ {t:'Chemin',ex:'« Vous avez aimé F1, du même réalisateur. »',e:S(['U-F1','F1-D','D-M']),n:S(['F1']),edges:'3 arêtes',v:'Concret, mais noyé s\'il en existe des centaines.'},
+ {t:'Faisceau',ex:'« Vous avez aimé F1, que 2 chemins relient à ce film. »',e:fais1,n:S(['F1']),edges:'des dizaines à centaines d\'arêtes',v:'Une phrase, beaucoup d\'arêtes : le bon compromis.'},
+ {t:'Méta-chemin',ex:'« 137 utilisateurs ayant aimé 59 de vos films ont aussi aimé celui-ci. »',e:S(['U-F1','U-F2','U-F3','F1-V1','F2-V1','F2-V2','F3-V2','V1-M','V2-M']),n:S([]),edges:'≈ 1 000+ arêtes',v:'Toujours fidèle, mais ne sélectionne rien.'}];
+$('#units').innerHTML=units.map((u,i)=>`<figure class="box"><svg class="dia" viewBox="0 0 420 240" role="img" aria-label="${u.t} : ${u.ex}">${mini(u.e,u.n)}</svg><h3 style="margin-top:8px">${i+1}. ${u.t}</h3><p style="margin:0 0 6px"><i>${u.ex}</i></p><span class="tag">${u.edges}</span><p class="small mute" style="margin:0">${u.v}</p></figure>`).join('');
+
+/* ---------- Intervention demo ---------- */
+const states=[
+ {v:90,cut:null,keep:null,t:'Le modèle voit tout le graphe : le film a un score élevé et entre dans le top 10.'},
+ {v:28,cut:fais1,keep:null,t:'On a retiré le faisceau de F1. Le score chute fortement : le film sort du top 10. L\'explication est donc nécessaire.'},
+ {v:72,cut:null,keep:fais1,t:'On n\'a gardé que le faisceau de F1, tous les autres chemins sont retirés. Le score tient : le film reste dans le top 10. L\'explication est donc suffisante.'}];
+const allE=S(E.map(([a,b])=>key(a,b)));
+function setState(i){
+ ['#b0','#b1','#b2'].forEach((b,j)=>$(b).setAttribute('aria-pressed',j==i));
+ const s=states[i];
+ const cut=s.cut||(s.keep?S([...allE].filter(k=>!s.keep.has(k)&&k!=='U-F2'&&k!=='U-F3')):null);
+ $('#interv').innerHTML=mini(fais1,S(['F1']),cut);
+ $('#mt').style.width=s.v+'%';$('#mtv').textContent=s.v;$('#mtx').textContent=s.t}
+[0,1,2].forEach(i=>$('#b'+i).addEventListener('click',()=>setState(i)));setState(0);
+
+/* ---------- Two real examples ---------- */
+function example(svg,nPaths,anchorPaths,simple){
+ seed=simple?5:9;
+ const ux=34,mx=366,cy=120,nF=simple?3:14,nX=simple?5:18;
+ const F=[...Array(nF)].map((_,i)=>[150,nF==1?cy:24+192*i/(nF-1)]);
+ const X=[...Array(nX)].map((_,i)=>[260,nX==1?cy:20+200*i/(nX-1)]);
+ const path=(f,x,st,w,o)=>`<path d="M${ux} ${cy} Q${(ux+f[0])/2} ${f[1]} ${f[0]} ${f[1]} T${x[0]} ${x[1]} Q${(x[0]+mx)/2} ${x[1]} ${mx} ${cy}" fill="none" stroke="${st}" stroke-width="${w}" stroke-opacity="${o}"/>`;
+ let g='';
+ for(let k=0;k<nPaths;k++)g+=path(F[Math.floor(rnd()*nF)],X[Math.floor(rnd()*nX)],'var(--mute)',1,simple?.6:.18);
+ if(!simple){const a=F[4];for(let k=0;k<anchorPaths;k++)g+=path(a,X[Math.floor(rnd()*nX)],'var(--em)',1.4,.5)}
+ g+=path(F[0],X[1],'var(--hot)',3.5,1)+path(F[simple?0:1],X[simple?2:3],'var(--hot)',3.5,1)+path(F[simple?1:2],X[simple?3:5],'var(--hot)',3.5,1);
+ F.forEach(f=>g+=`<rect x="${f[0]-8}" y="${f[1]-5}" width="16" height="10" rx="2" fill="var(--ink)"/>`);
+ X.forEach(x=>g+=`<circle cx="${x[0]}" cy="${x[1]}" r="4" fill="var(--bg)" stroke="var(--mute)" stroke-width="1.6"/>`);
+ g+=`<circle cx="${ux}" cy="${cy}" r="16" fill="var(--em)"/><rect x="${mx-20}" y="${cy-13}" width="40" height="26" rx="6" fill="var(--hot)"/>`;
+ if(!simple)g+=`<text x="150" y="${F[4][1]-10}" text-anchor="middle" font-size="12" fill="var(--emd)" font-weight="700">Fight Club</text>`;
+ else g+=`<text x="150" y="${F[0][1]-12}" text-anchor="middle" font-size="12" fill="currentColor" font-weight="700">Music and Lyrics</text>`;
+ svg.innerHTML=g}
+example($('#exSimple'),9,0,true);example($('#exRed'),260,40,false);
+
+/* ---------- Necessity / sufficiency rows ---------- */
+const ns=[['3 chemins au hasard',[.05,.08],[.03,.28]],['3 meilleurs chemins',[.18,.98],[.03,.29]],['3 voisins',[.23,0],[.04,.13]],['3 faisceaux',[.79,1.63],[.28,.81]],['1 méta-chemin',[.98,1.16],[.99,1.03]]];
+const cap=1.2,w=v=>Math.max(0,Math.min(v,cap))/cap*100;
+$('#nsRows').innerHTML=ns.map(([l,t,b])=>`<div class="grp" style="color:var(--ink);font-size:15px">${l}</div>`+
+ [['nécessité',0],['suffisance',1]].map(([m,i])=>`<span class="lab small">${m}</span><div style="display:grid;gap:3px"><div class="bar" style="height:12px"><i style="width:${w(t[i])}%"></i></div><div class="bar" style="height:12px"><i class="bk" style="width:${w(b[i])}%"></i></div></div><span class="num small">${fr(t[i])}<br><span style="font-weight:500">${fr(b[i])}</span></span>`).join('')).join('');
+
+/* ---------- Redundancy law chart ---------- */
+const law={mlT:[[15,.94],[55,.21],[175,.08],[550,.04],[1800,.03]],mlB:[[15,.12],[55,.03],[175,.03],[550,.01],[1800,0.004]],
+ syT:[[11,.38],[23,.27],[70,.15],[319,.09],[1511,.05]],syB:[[11,.32],[23,.14],[70,.03],[319,.01],[1511,.01]]};
+const ls=$('#lawSvg');
+function drawLaw(){
+ const W=ls.clientWidth,H=ls.clientHeight;if(!W||!H)return;
+ const m={l:46,r:16,t:16,b:44},x0=Math.log10(8),x1=Math.log10(2500);
+ const X=v=>m.l+(Math.log10(v)-x0)/(x1-x0)*(W-m.l-m.r),Y=v=>m.t+(1-v)*(H-m.t-m.b);
+ let g='';
+ [0,.25,.5,.75,1].forEach(v=>g+=`<line x1="${m.l}" x2="${W-m.r}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="${m.l-8}" y="${Y(v)+4}" text-anchor="end" font-size="13" fill="var(--mute)">${fr(v,v%.5?2:1)}</text>`);
+ (W<520?[10,100,1000]:[10,30,100,300,1000]).forEach(v=>g+=`<text x="${X(v)}" y="${H-m.b+20}" text-anchor="middle" font-size="13" fill="var(--mute)">${v.toLocaleString('fr-FR')}</text>`);
+ g+=`<text x="${(W+m.l)/2}" y="${H-6}" text-anchor="middle" font-size="13" fill="currentColor">nombre effectif de chemins N_eff</text>`;
+ const line=(d,c,dash)=>`<polyline points="${d.map(([a,b])=>X(a)+','+Y(b)).join(' ')}" fill="none" stroke="${c}" stroke-width="${dash?2:3}" ${dash?'stroke-dasharray="6 5"':''}/>`+d.map(([a,b])=>`<circle cx="${X(a)}" cy="${Y(b)}" r="${dash?3.5:5}" fill="${dash?'var(--bg)':c}" stroke="${c}" stroke-width="2"/>`).join('');
+ g+=line(law.syT,'var(--em)',1)+line(law.syB,'var(--ink)',1)+line(law.mlT,'var(--em)')+line(law.mlB,'var(--ink)');
+ g+=`<text x="${X(15)+10}" y="${Y(.94)+4}" font-size="13" font-weight="700" fill="var(--emd)">0,94 : 3 chemins = l'explication</text>`;
+ g+=`<text x="${X(1800)}" y="${Y(.2)}" text-anchor="end" font-size="13" font-weight="700" fill="currentColor">0,03 : presque rien</text>`;
+ ls.innerHTML=g}
+const roLaw=new ResizeObserver(drawLaw);roLaw.observe(ls);
+
+/* ---------- Structure cards ---------- */
+const st=[
+ {t:'Densité ↑',e:'Nécessité de 3 chemins : 0,38 → 0,05. Il faut agréger.',p:'dense'},
+ {t:'Pas de communautés',e:'Les modèles retombent au niveau de la popularité (AUC 0,73) ; 3 chemins ne restaurent plus rien pour la boîte noire.',p:'mix'},
+ {t:'Bruit ajouté',e:'Suffisance des meilleurs chemins en baisse (0,80 → 0,43) ; sur MovieLens, les faux liens envahissent les explications.',p:'noise'},
+ {t:'Degrés inégaux',e:'Quelques chemins par des objets rares concentrent le poids (suffisance 0,58 → 1,03), mais les hubs créent des remplaçants (nécessité 0,30 → 0,10).',p:'hub'},
+ {t:'Graphe plus grand',e:'Les faisceaux se diluent : nécessité 0,88 → 0,52 (transparent) de 200 à 1 600 utilisateurs.',p:'size'},
+ {t:'Moins dense (MovieLens au quart)',e:'Plus explicable (0,18 → 0,53), moins prévisible (AUC 0,866 → 0,785).',p:'sparse'}];
+function stPic(p){seed=p.length*97;let g='';const pts=(n)=>[...Array(n)].map(()=>[10+rnd()*180,10+rnd()*70]);
+ const draw=(P,E,c='var(--mute)')=>E.map(([a,b])=>`<line x1="${P[a][0]}" y1="${P[a][1]}" x2="${P[b][0]}" y2="${P[b][1]}" stroke="${c}" stroke-width="1.2"/>`).join('')+P.map(([x,y])=>`<circle cx="${x}" cy="${y}" r="3.5" fill="var(--ink)"/>`).join('');
+ const randE=(n,k)=>[...Array(k)].map(()=>[Math.floor(rnd()*n),Math.floor(rnd()*n)]);
+ if(p=='dense'){const P=pts(16);g=draw(P,randE(16,60))}
+ else if(p=='sparse'){const P=pts(16);g=draw(P,randE(16,12))}
+ else if(p=='mix'){const P=pts(18);g=draw(P,randE(18,26))}
+ else if(p=='noise'){const P=pts(16);g=draw(P,randE(16,18))+draw(P,randE(16,10),'var(--hot)')}
+ else if(p=='hub'){const P=pts(16);P[0]=[100,45];g=draw(P,[...Array(15)].map((_,i)=>[0,i+1]).concat(randE(16,6)))}
+ else {const P=pts(34);g=draw(P,randE(34,42))}
+ return g}
+$('#struct').innerHTML=st.map(s=>`<div class="box"><svg class="dia" viewBox="0 0 200 90" role="img" aria-label="${s.t}" style="margin-bottom:8px">${stPic(s.p)}</svg><h3>${s.t}</h3><p style="margin:0">${s.e}</p></div>`).join('');
+
+/* ---------- Rules ---------- */
+const rules=[['3 chemins',14.3,0,'3,0 / 3,0','8 / 8','0'],['7 chemins',15.8,.5,'7,0 / 7,0','18 / 18','0'],['3 voisins',0,0,'3,0 / 3,0','3 / 3','0'],['3 faisceaux',88.2,68.7,'3,0 / 3,0','312 / 163','0'],['1 méta-chemin',98.2,100,'1,0 / 1,0','1 613 / 1 014','0'],
+ ['Guidée par la structure',99.2,100,'1,7 / 1,4','1 590 / 1 013','0'],['Hybride',100,100,'1,7 / 2,5','364 / 240','5 / 6',1],['Guidée par le modèle',100,100,'1,8 / 2,5','362 / 239','13 / 16']];
+$('#ruleRows').innerHTML=rules.map(([l,t,b,,,,h])=>`<span class="lab" style="${h?'font-weight:800':''}">${l}</span><div style="display:grid;gap:3px"><div class="bar" style="height:12px"><i style="width:${t}%"></i></div><div class="bar" style="height:12px"><i class="bk" style="width:${b}%"></i></div></div><span class="num small">${fr(t,1)} %<br><span style="font-weight:500">${fr(b,1)} %</span></span>`).join('');
+$('#ruleTab').innerHTML=rules.map(([l,,,u,a,c,h])=>`<tr class="${h?'win':''}"><td>${l}</td><td class="n">${u}</td><td class="n">${a}</td><td class="n">${c}</td></tr>`).join('');
+document.querySelectorAll('.stack').forEach(t=>{const hd=[...t.rows[0].cells].map(c=>c.textContent);[...t.tBodies[0].rows].forEach(r=>[...r.cells].forEach((c,i)=>c.dataset.l=hd[i]))});
+
+/* ---------- Consensus ---------- */
+const cons=[
+ {t:'La redondance décide de tout',d:'Plus N<sub>eff</sub> est grand, moins quelques chemins expliquent la prédiction.',ev:['MovieLens : 0,94 → 0,03','Synthétique : loi en N<sub>eff</sub><sup>−0,40</sup>','MovieLens au quart : 0,18 → 0,53']},
+ {t:'Pour la boîte noire, structure ≈ hasard',d:'Classer les chemins par un poids anti-hubs ne fait pas mieux qu\'un tirage aléatoire.',ev:['MovieLens : 0,03 vs 0,03','Fidélité robuste : indiscernables','Synthétique : hasard ≥ top-3 dans 17/19 configs','5 graines : 0,02–0,03 vs 0,01–0,03']},
+ {t:'Changer d\'unité plutôt que de taille',d:'Un faisceau bat vingt chemins ; les faisceaux font basculer la décision presque toujours.',ev:['MovieLens : bascule 99 % / 97 %','5 graines : 94 à 99 %','Synthétique : faisceaux retenus 89–90 %']},
+ {t:'La suffisance seule ment',d:'Un score « suffisant » peut venir d\'un graphe artificiellement vidé, ou d\'un faux lien.',ev:['Fidélité robuste : 0,05 vs 0,075','Bruit : 61 % à 95 % d\'explications contaminées']},
+ {t:'La structure dit où chercher, le modèle quand s\'arrêter',d:'Sans le modèle, la règle se réfugie dans le résumé ; avec lui, elle trouve des explications 4 fois plus petites.',ev:['MovieLens : 100 % / 100 %','Synthétique : 100 % / 98,7 %','Neo4j : 20/20, même choix']},
+ {t:'Les conclusions ne dépendent pas du tirage',d:'Réappris avec 5 graines, les modèles changent un peu (la boîte noire recommande d\'autres films) mais les constats restent.',ev:['AUC transparent 0,865–0,867','AUC boîte noire 0,841–0,853','Recos communes : 93 %+ / 22–44 %']}];
+$('#cons').innerHTML=cons.map((c,i)=>`<div class="box"><h3><span style="color:var(--em);font-size:28px">✓</span>${c.t}</h3><p>${c.d}</p><div class="ev">${c.ev.map(e=>`<span>${e}</span>`).join('')}</div></div>`).join('');
+
+/* timeline dots */
+seed=3;let d='';for(let i=0;i<30;i++){const x=20+i*18;d+=`<circle cx="${x}" cy="60" r="6" fill="${x<408?'var(--em)':'var(--hot)'}" ${x<408?'':'fill-opacity=".35" stroke="var(--hot)" stroke-width="2"'}/>`}
+$('#dots').innerHTML=d;
+}
+</script>
+</body>
+</html>
