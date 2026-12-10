@@ -1,5 +1,7 @@
 # Peut-on expliquer une prédiction à partir d'un graphe ?
 
+[![CI](https://github.com/yanimohellebi26/xai-graph-neo4j/actions/workflows/ci.yml/badge.svg)](https://github.com/yanimohellebi26/xai-graph-neo4j/actions/workflows/ci.yml)
+
 Projet « Sujet 5 » : prédiction de liens sur un Property Graph Neo4j (MovieLens enrichi) et étude
 des explications fondées sur la structure du graphe — voisins, chemins, faisceaux de chemins,
 méta-chemins, occlusion, contrefactuel — mesurées par nécessité, suffisance, stabilité, taille et coût.
@@ -60,6 +62,11 @@ petit graphe aléatoire.
 pip install -r requirements.txt
 python -m pytest tests -q          # 29 tests, quelques secondes
 ```
+
+L'intégration continue ([.github/workflows/ci.yml](.github/workflows/ci.yml)) rejoue à chaque push
+sur `main` et à chaque pull request : le lint (`ruff check .`, règles dans `ruff.toml`), ces tests, et
+la vérification que les notebooks Colab correspondent exactement au code du dépôt
+(`python tools/build_notebook.py probe`, `python tools/build_notebook.py main`, puis aucun écart).
 
 ## Reproduire en local
 

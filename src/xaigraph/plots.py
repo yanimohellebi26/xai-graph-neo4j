@@ -36,10 +36,10 @@ def save(fig, name: str) -> Path:
 
 
 def _legend(fig, axes, ncol: int = 4, y: float = -0.02):
-    handles, labels = {}, {}
+    handles = {}
     for ax in np.ravel(axes):
-        for h, l in zip(*ax.get_legend_handles_labels()):
-            handles.setdefault(l, h)
+        for handle, label in zip(*ax.get_legend_handles_labels()):
+            handles.setdefault(label, handle)
     fig.legend(handles.values(), handles.keys(), loc="upper center", bbox_to_anchor=(0.5, y), ncol=ncol)
 
 
