@@ -2,6 +2,21 @@
 
 [![CI](https://github.com/yanimohellebi26/xai-graph-neo4j/actions/workflows/ci.yml/badge.svg)](https://github.com/yanimohellebi26/xai-graph-neo4j/actions/workflows/ci.yml)
 
+> **In English — can a prediction be explained from the graph itself?**
+> Link prediction (“will this user like this movie?”) on a Neo4j Property Graph — MovieLens enriched
+> with TMDB metadata — with a transparent path-scoring model (in Cypher and Python) and a black box
+> (FastRP embeddings + logistic regression). Graph-based explanations (neighbours, paths, path
+> bundles, meta-paths, occlusion, counterfactual) are scored on necessity, sufficiency, stability,
+> size and cost, on MovieLens and on synthetic graphs of controlled structure. Main findings:
+> explanation quality is driven by **redundancy** (the effective number of user–movie paths): for the
+> transparent model three paths explain almost everything below 30 effective paths and almost
+> nothing above; for the black box, ranking paths with a hub-penalising weight does **no better than
+> random**; and a **hybrid rule** (graph structure picks the aggregation level, the model checks it)
+> yields a necessary, sufficient and readable explanation for every MovieLens test prediction under
+> the decision criterion. Stack: Neo4j 5.26 + Graph Data Science, Cypher, Python (NumPy, SciPy,
+> pandas, scikit-learn), pytest, Docker, Google Colab. Full report (in French):
+> [rapport/rapport.pdf](rapport/rapport.pdf).
+
 Projet « Sujet 5 » : prédiction de liens sur un Property Graph Neo4j (MovieLens enrichi) et étude
 des explications fondées sur la structure du graphe — voisins, chemins, faisceaux de chemins,
 méta-chemins, occlusion, contrefactuel — mesurées par nécessité, suffisance, stabilité, taille et coût.
