@@ -50,6 +50,17 @@ Les chiffres, tableaux et figures sont dans le rapport ; `results/resume.json` e
 `tools/make_report_tables.py` produit tous les nombres cités et signale les affirmations du texte
 que de nouveaux résultats contrediraient.
 
+## Tests
+
+Les tests unitaires n'ont besoin ni de Neo4j ni des données : chaque calcul vectorisé (instantanés,
+chemins, prédicteurs, explicateurs, métriques) est comparé à une référence « force brute » sur un
+petit graphe aléatoire.
+
+```bash
+pip install -r requirements.txt
+python -m pytest tests -q          # 29 tests, quelques secondes
+```
+
 ## Reproduire en local
 
 Prérequis : Docker (pour Neo4j) et Python 3.12.
