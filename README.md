@@ -163,6 +163,25 @@ exportées de Neo4j (`empreinte_export` dans le résumé final) ; elle doit êtr
 
 Le notebook est généré par `tools/build_notebook.py main`.
 
+### Sans Colab : les notebooks dans un conteneur Docker
+
+Les deux notebooks s'exécutent aussi hors de Colab, dans un conteneur jetable (Python 3.12 et
+Java 17, image d'environ 1 Go) où ils installent eux-mêmes Neo4j et GDS comme sur Colab ; aucun
+autre prérequis que Docker :
+
+```bash
+docker compose --profile notebook build notebook
+# test d'infrastructure (Neo4j + GDS, chargement du jeu, FastRP) : moins d'une minute
+docker compose --profile notebook run --rm notebook \
+  python tools/execute_notebook.py notebooks/00_test_infrastructure_colab.ipynb sortie/00_test_execute.ipynb
+# chaîne complète, étapes 1 à 8, profil réduit
+docker compose --profile notebook run --rm -e XAI_JOBS=4 notebook
+```
+
+Le notebook exécuté est écrit dans `data/cache/notebooks/`. Exécution de contrôle du 2026-12-10
+(4 processus, conteneur limité à 6 Go) : 29 tests passés, chaîne complète en 19 minutes, empreinte
+des tables exportées identique à `results/graphe/empreinte_export.csv`.
+
 ## Organisation du dépôt
 
 ```

@@ -49,5 +49,27 @@ services:
       timeout: 5s
       retries: 30
 
+  # Exécution des notebooks Colab dans un conteneur jetable (indépendant du service neo4j) :
+  #   docker compose --profile notebook run --rm notebook
+  #   docker compose --profile notebook run --rm notebook \
+  #     python tools/execute_notebook.py notebooks/00_test_infrastructure_colab.ipynb sortie/00_test.ipynb
+  # Le notebook exécuté est écrit dans data/cache/notebooks/.
+  notebook:
+    build:
+      context: .
+      dockerfile: docker/notebook.Dockerfile
+    image: xai-graph-notebook
+    profiles: ["notebook"]
+    user: "${UID:-1000}:${GID:-1000}"
+    mem_limit: 6g
+    environment:
+      XAI_PROFIL: "${XAI_PROFIL:-reduit}"
+      XAI_JOBS: "${XAI_JOBS:-2}"
+    volumes:
+      - ./notebooks:/projet/notebooks:ro
+      - ./tools:/projet/tools:ro
+      - ./data/cache/notebooks:/projet/sortie
+    command: ["python", "tools/execute_notebook.py", "notebooks/XAI_Graph_Colab.ipynb", "sortie/XAI_Graph_Colab_execute.ipynb"]
+
 volumes:
   xai_neo4j_data:
