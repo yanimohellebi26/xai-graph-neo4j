@@ -1,0 +1,41 @@
+name: Pages
+
+# Publie la page explicative site/index.html sur GitHub Pages :
+#   https://yanimohellebi26.github.io/xai-graph-neo4j/
+# Prérequis, une seule fois et à la main : Settings > Pages > Build and deployment >
+# Source : « GitHub Actions ». Ensuite : onglet Actions > Pages > Run workflow.
+# Les déploiements suivants partent seuls quand site/ change sur main.
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ["site/**"]
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Publier site/
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/configure-pages@v6
+
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: site
+
+      - id: deployment
+        uses: actions/deploy-pages@v5
