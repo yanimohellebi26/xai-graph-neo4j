@@ -34,6 +34,15 @@ méta-chemins, occlusion, contrefactuel — mesurées par nécessité, suffisanc
 - **État de l'art** : fiches de lecture dans [docs/etat_de_l_art/](docs/etat_de_l_art).
 - **Résultats bruts, tableaux, figures** : [results/](results).
 
+![Exemple d'explication par chemins : pourquoi recommander « Two Weeks Notice » à l'utilisateur 11](results/figures/exemple_explication_peu_redondante.png)
+
+*Une explication produite par le projet pour le modèle transparent : les trois chemins de plus fort
+poids (sur 12) entre l'utilisateur et le film recommandé, via des films qu'il a aimés puis un acteur
+ou un réalisateur commun. La prédiction est peu redondante (`N_eff` = 1,4) et ces trois chemins
+suffisent : leur nécessité vaut 0,996. Pour « American Beauty » recommandé à l'utilisateur 26
+(1 122 chemins, `N_eff` ≈ 355), les trois meilleurs chemins n'ont plus qu'une nécessité de 0,10
+(`results/exemples.json`).*
+
 ## Les huit étapes du sujet et où les trouver
 
 | Étape | Contenu | Fichiers |
@@ -46,6 +55,8 @@ méta-chemins, occlusion, contrefactuel — mesurées par nécessité, suffisanc
 | 6. Expérimentation | protocole sur MovieLens | `src/xaigraph/experiments.py`, `scripts/03_explications.py` |
 | 7. Structure | graphes synthétiques, MovieLens sous-échantillonné ou bruité | `src/xaigraph/synthetic.py`, `src/xaigraph/structure.py`, `scripts/04_structure.py` |
 | 8. Règle | choix adaptatif du niveau d'agrégation de l'explication ; pour le modèle transparent, chaque explication candidate est vérifiée dans Neo4j par transactions annulées | `src/xaigraph/adaptive.py`, `src/xaigraph/cypher_xai.py`, `scripts/08_regle_neo4j.py` |
+
+![Schéma du Property Graph : User, Movie, Genre, Person, Protocol et la relation dérivée LIKES](results/figures/schema_property_graph.png)
 
 ## Principaux résultats
 
@@ -62,6 +73,11 @@ méta-chemins, occlusion, contrefactuel — mesurées par nécessité, suffisanc
   explication nécessaire, suffisante et lisible pour toutes les prédictions de test de MovieLens
   (critère décisionnel), et pour 98,7 % au moins de celles des graphes synthétiques.
 - Ces constats se retrouvent quand on réapprend les prédicteurs avec cinq graines différentes.
+
+![Nécessité et suffisance des explications selon la redondance N_eff, pour les trois prédicteurs](results/figures/redondance_movielens.png)
+
+*Nécessité (en haut) et suffisance (en bas) des explications sur les utilisateurs de test de
+MovieLens, selon le nombre effectif de chemins `N_eff` entre l'utilisateur et le film.*
 
 Les chiffres, tableaux et figures sont dans le rapport ; `results/resume.json` en est la source.
 `tools/make_report_tables.py` produit tous les nombres cités et signale les affirmations du texte
