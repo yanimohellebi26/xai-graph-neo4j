@@ -1,7 +1,7 @@
 numpy>=2.0
 scipy>=1.13
 pandas>=2.2
-scikit-learn>=1.5
+scikit-learn>=1.5,<1.14
 matplotlib>=3.9
 pyarrow>=16
 neo4j>=5.20

@@ -1,5 +1,22 @@
 # Peut-on expliquer une prédiction à partir d'un graphe ?
 
+[![CI](https://github.com/yanimohellebi26/xai-graph-neo4j/actions/workflows/ci.yml/badge.svg)](https://github.com/yanimohellebi26/xai-graph-neo4j/actions/workflows/ci.yml)
+
+> **In English — can a prediction be explained from the graph itself?**
+> Link prediction (“will this user like this movie?”) on a Neo4j Property Graph — MovieLens enriched
+> with TMDB metadata — with a transparent path-scoring model (in Cypher and Python) and a black box
+> (FastRP embeddings + logistic regression). Graph-based explanations (neighbours, paths, path
+> bundles, meta-paths, occlusion, counterfactual) are scored on necessity, sufficiency, stability,
+> size and cost, on MovieLens and on synthetic graphs of controlled structure. Main findings:
+> explanation quality is driven by **redundancy** (the effective number of user–movie paths): for the
+> transparent model three paths explain almost everything below 30 effective paths and almost
+> nothing above; for the black box, ranking paths with a hub-penalising weight does **no better than
+> random**; and a **hybrid rule** (graph structure picks the aggregation level, the model checks it)
+> yields a necessary, sufficient and readable explanation for every MovieLens test prediction under
+> the decision criterion. Stack: Neo4j 5.26 + Graph Data Science, Cypher, Python (NumPy, SciPy,
+> pandas, scikit-learn), pytest, Docker, Google Colab. Full report (in French):
+> [rapport/rapport.pdf](rapport/rapport.pdf).
+
 Projet « Sujet 5 » : prédiction de liens sur un Property Graph Neo4j (MovieLens enrichi) et étude
 des explications fondées sur la structure du graphe — voisins, chemins, faisceaux de chemins,
 méta-chemins, occlusion, contrefactuel — mesurées par nécessité, suffisance, stabilité, taille et coût.
@@ -17,6 +34,15 @@ méta-chemins, occlusion, contrefactuel — mesurées par nécessité, suffisanc
 - **État de l'art** : fiches de lecture dans [docs/etat_de_l_art/](docs/etat_de_l_art).
 - **Résultats bruts, tableaux, figures** : [results/](results).
 
+![Exemple d'explication par chemins : pourquoi recommander « Two Weeks Notice » à l'utilisateur 11](results/figures/exemple_explication_peu_redondante.png)
+
+*Une explication produite par le projet pour le modèle transparent : les trois chemins de plus fort
+poids (sur 12) entre l'utilisateur et le film recommandé, via des films qu'il a aimés puis un acteur
+ou un réalisateur commun. La prédiction est peu redondante (`N_eff` = 1,4) et ces trois chemins
+suffisent : leur nécessité vaut 0,996. Pour « American Beauty » recommandé à l'utilisateur 26
+(1 122 chemins, `N_eff` ≈ 355), les trois meilleurs chemins n'ont plus qu'une nécessité de 0,10
+(`results/exemples.json`).*
+
 ## Les huit étapes du sujet et où les trouver
 
 | Étape | Contenu | Fichiers |
@@ -29,6 +55,8 @@ méta-chemins, occlusion, contrefactuel — mesurées par nécessité, suffisanc
 | 6. Expérimentation | protocole sur MovieLens | `src/xaigraph/experiments.py`, `scripts/03_explications.py` |
 | 7. Structure | graphes synthétiques, MovieLens sous-échantillonné ou bruité | `src/xaigraph/synthetic.py`, `src/xaigraph/structure.py`, `scripts/04_structure.py` |
 | 8. Règle | choix adaptatif du niveau d'agrégation de l'explication ; pour le modèle transparent, chaque explication candidate est vérifiée dans Neo4j par transactions annulées | `src/xaigraph/adaptive.py`, `src/xaigraph/cypher_xai.py`, `scripts/08_regle_neo4j.py` |
+
+![Schéma du Property Graph : User, Movie, Genre, Person, Protocol et la relation dérivée LIKES](results/figures/schema_property_graph.png)
 
 ## Principaux résultats
 
@@ -46,9 +74,30 @@ méta-chemins, occlusion, contrefactuel — mesurées par nécessité, suffisanc
   (critère décisionnel), et pour 98,7 % au moins de celles des graphes synthétiques.
 - Ces constats se retrouvent quand on réapprend les prédicteurs avec cinq graines différentes.
 
+![Nécessité et suffisance des explications selon la redondance N_eff, pour les trois prédicteurs](results/figures/redondance_movielens.png)
+
+*Nécessité (en haut) et suffisance (en bas) des explications sur les utilisateurs de test de
+MovieLens, selon le nombre effectif de chemins `N_eff` entre l'utilisateur et le film.*
+
 Les chiffres, tableaux et figures sont dans le rapport ; `results/resume.json` en est la source.
 `tools/make_report_tables.py` produit tous les nombres cités et signale les affirmations du texte
 que de nouveaux résultats contrediraient.
+
+## Tests
+
+Les tests unitaires n'ont besoin ni de Neo4j ni des données : chaque calcul vectorisé (instantanés,
+chemins, prédicteurs, explicateurs, métriques) est comparé à une référence « force brute » sur un
+petit graphe aléatoire.
+
+```bash
+pip install -r requirements.txt
+python -m pytest tests -q          # 29 tests, quelques secondes
+```
+
+L'intégration continue ([.github/workflows/ci.yml](.github/workflows/ci.yml)) rejoue à chaque push
+sur `main` et à chaque pull request : le lint (`ruff check .`, règles dans `ruff.toml`), ces tests, et
+la vérification que les notebooks Colab correspondent exactement au code du dépôt
+(`python tools/build_notebook.py probe`, `python tools/build_notebook.py main`, puis aucun écart).
 
 ## Reproduire en local
 
@@ -113,6 +162,25 @@ exportées de Neo4j (`empreinte_export` dans le résumé final) ; elle doit êtr
 ```
 
 Le notebook est généré par `tools/build_notebook.py main`.
+
+### Sans Colab : les notebooks dans un conteneur Docker
+
+Les deux notebooks s'exécutent aussi hors de Colab, dans un conteneur jetable (Python 3.12 et
+Java 17, image d'environ 1 Go) où ils installent eux-mêmes Neo4j et GDS comme sur Colab ; aucun
+autre prérequis que Docker :
+
+```bash
+docker compose --profile notebook build notebook
+# test d'infrastructure (Neo4j + GDS, chargement du jeu, FastRP) : moins d'une minute
+docker compose --profile notebook run --rm notebook \
+  python tools/execute_notebook.py notebooks/00_test_infrastructure_colab.ipynb sortie/00_test_execute.ipynb
+# chaîne complète, étapes 1 à 8, profil réduit
+docker compose --profile notebook run --rm -e XAI_JOBS=4 notebook
+```
+
+Le notebook exécuté est écrit dans `data/cache/notebooks/`. Exécution de contrôle du 2026-12-10
+(4 processus, conteneur limité à 6 Go) : 29 tests passés, chaîne complète en 19 minutes, empreinte
+des tables exportées identique à `results/graphe/empreinte_export.csv`.
 
 ## Organisation du dépôt
 
