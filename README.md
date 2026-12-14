@@ -2,6 +2,10 @@
 
 [![CI](https://github.com/yanimohellebi26/xai-graph-neo4j/actions/workflows/ci.yml/badge.svg)](https://github.com/yanimohellebi26/xai-graph-neo4j/actions/workflows/ci.yml)
 
+**Démo en ligne : [xai-graph-neo4j.vercel.app](https://xai-graph-neo4j.vercel.app)** — page explicative
+du projet (démarche, modèles, explications, résultats), consultable sans rien installer.
+*Live page (in French): an illustrated walkthrough of the project.*
+
 > **In English — can a prediction be explained from the graph itself?**
 > Link prediction (“will this user like this movie?”) on a Neo4j Property Graph — MovieLens enriched
 > with TMDB metadata — with a transparent path-scoring model (in Cypher and Python) and a black box
