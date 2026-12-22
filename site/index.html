@@ -267,7 +267,7 @@ footer{font-size:14px}
     <p><b>Chemins exacts</b> (vraie contribution, modèle transparent seulement), <b>occlusion</b> (on retire 30 arêtes une à une, ~29 appels au modèle) et <b>contrefactuel glouton</b> (« sans ces relations, le film ne serait plus recommandé », jusqu'à 300 appels).</p>
    </div>
   </div>
-  <p class="small" style="margin-top:14px">Chaque explication est aussi une <b>requête Cypher</b>, et chaque test « que se passe-t-il sans ces arêtes ? » est une <b>transaction annulée</b> dans Neo4j : on supprime, on recalcule, on annule. La base n'est jamais modifiée.</p>
+  <p class="small" style="margin-top:14px">Les explications s'écrivent aussi en <b>requêtes Cypher</b>. Les 399 prédictions de chaque modèle sont évaluées <b>en mémoire</b>, sur l'export du graphe, car c'est bien plus rapide. Le test « que se passe-t-il sans ces arêtes ? » existe aussi dans Neo4j sous forme de <b>transaction annulée</b> : on supprime, on recalcule, on annule. La règle finale y a été rejouée sur <b>20 prédictions du modèle transparent</b>, avec 20 choix identiques ; elle ne l'a pas été pour la boîte noire.</p>
  </div>
 </section>
 
@@ -442,8 +442,8 @@ footer{font-size:14px}
     <p>Sur les 57 graphes synthétiques, <b>sans aucun nouveau réglage</b>, l'hybride réussit dans <b>100 %</b> (transparent) et <b>98,7 %</b> (boîte noire) des cas. Les échecs restants : aucune explication de l'échelle ne marchait.</p>
    </div>
    <div class="box">
-    <h3>Exécutée pour de vrai dans Neo4j</h3>
-    <p>Sur 20 prédictions couvrant toute la gamme de redondance : <b>100 % de réussite</b>, la <b>même explication</b> que le calcul en Python dans 100 % des cas, <b>1,6 s</b> en médiane. Phrases produites :</p>
+    <h3>Rejouée dans Neo4j sur 20 prédictions</h3>
+    <p>Modèle transparent seulement, sur 20 prédictions couvrant toute la gamme de redondance : <b>100 % de réussite</b>, la <b>même explication</b> que le calcul en Python dans 100 % des cas, <b>1,6 s</b> en médiane. Phrases produites :</p>
     <p class="say"><b>N<sub>eff</sub> = 1</b> · <i>Starbuck</i> : « vous avez aimé <i>Delivery Man</i>, du même réalisateur (Ken Scott) ».</p>
     <p class="say"><b>N<sub>eff</sub> = 213</b> · <i>The Silence of the Lambs</i> : « vous avez aimé <i>The Shawshank Redemption</i>, que 145 chemins relient à ce film ».</p>
     <p class="say" style="margin-bottom:0"><b>N<sub>eff</sub> = 2 269</b> · <i>The Shawshank Redemption</i> : cinq films aimés (<i>The Fugitive</i>, <i>Forrest Gump</i>, <i>The Silence of the Lambs</i>, <i>Pulp Fiction</i>, <i>The Usual Suspects</i>), chacun relié par 88 à 155 chemins.</p>
@@ -698,7 +698,7 @@ const cons=[
  {t:'Pour la boîte noire, structure ≈ hasard',d:'Classer les chemins par un poids anti-hubs ne fait pas mieux qu\'un tirage aléatoire.',ev:['MovieLens : 0,03 vs 0,03','Fidélité robuste : indiscernables','Synthétique : hasard ≥ top-3 dans 17/19 configs','5 graines : 0,02–0,03 vs 0,01–0,03']},
  {t:'Changer d\'unité plutôt que de taille',d:'Trois faisceaux gardés seuls maintiennent la décision bien plus souvent que des chemins au hasard de même taille. Leur bascule, elle, tient surtout à leur nombre d\'arêtes.',ev:['Maintien : 89 % / 70 %','Hasard, même taille : 12 % / 15 %','MovieLens : bascule 99 % / 97 %','5 graines : 94 à 99 %','Synthétique : faisceaux retenus 89–90 %']},
  {t:'La suffisance seule ment',d:'Un score « suffisant » peut venir d\'un graphe artificiellement vidé, ou d\'un faux lien.',ev:['Fidélité robuste : 0,05 vs 0,075','Bruit : 61 % à 95 % d\'explications contaminées']},
- {t:'La structure dit où chercher, le modèle quand s\'arrêter',d:'Sans le modèle, la règle se réfugie dans le résumé ; avec lui, elle trouve des explications 4 fois plus petites.',ev:['MovieLens : 100 % / 100 %','Synthétique : 100 % / 98,7 %','Neo4j : 20/20, même choix']},
+ {t:'La structure dit où chercher, le modèle quand s\'arrêter',d:'Sans le modèle, la règle se réfugie dans le résumé ; avec lui, elle trouve des explications 4 fois plus petites.',ev:['MovieLens : 100 % / 100 %','Synthétique : 100 % / 98,7 %','Neo4j (transparent) : 20/20, même choix']},
  {t:'Les conclusions ne dépendent pas du tirage',d:'Réappris avec 5 graines, les modèles changent un peu (la boîte noire recommande d\'autres films) mais les constats restent.',ev:['AUC transparent 0,865–0,867','AUC boîte noire 0,841–0,853','Recos communes : 93 %+ / 22–44 %']}];
 $('#cons').innerHTML=cons.map((c,i)=>`<div class="box"><h3><span style="color:var(--em);font-size:28px">✓</span>${c.t}</h3><p>${c.d}</p><div class="ev">${c.ev.map(e=>`<span>${e}</span>`).join('')}</div></div>`).join('');
 

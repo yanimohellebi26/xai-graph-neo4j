@@ -58,7 +58,7 @@ suffisent : leur nécessité vaut 0,996. Pour « American Beauty » recommandé 
 | 5. Qualité | nécessité, suffisance, fidélité robuste, stabilité, lisibilité, coût | `src/xaigraph/metrics.py` |
 | 6. Expérimentation | protocole sur MovieLens | `src/xaigraph/experiments.py`, `scripts/03_explications.py` |
 | 7. Structure | graphes synthétiques, MovieLens sous-échantillonné ou bruité | `src/xaigraph/synthetic.py`, `src/xaigraph/structure.py`, `scripts/04_structure.py` |
-| 8. Règle | choix adaptatif du niveau d'agrégation de l'explication ; pour le modèle transparent, chaque explication candidate est vérifiée dans Neo4j par transactions annulées | `src/xaigraph/adaptive.py`, `src/xaigraph/cypher_xai.py`, `scripts/08_regle_neo4j.py` |
+| 8. Règle | choix adaptatif du niveau d'agrégation de l'explication ; les 399 prédictions de chaque modèle sont évaluées en mémoire sur l'export du graphe ; la règle a été rejouée dans Neo4j, par transactions annulées, sur 20 prédictions du modèle transparent (20 choix identiques), jamais pour la boîte noire | `src/xaigraph/adaptive.py`, `src/xaigraph/cypher_xai.py`, `scripts/08_regle_neo4j.py` |
 
 ![Schéma du Property Graph : User, Movie, Genre, Person, Protocol et la relation dérivée LIKES](results/figures/schema_property_graph.png)
 

@@ -18,5 +18,6 @@ fidélité le signalent. Nous proposons une règle qui choisit le niveau d'agré
 l'explication d'après la redondance, puis le vérifie auprès du modèle : pour toutes les
 prédictions de test de MovieLens, elle produit une explication d'au plus sept unités, nécessaire
 et suffisante pour la décision (\RegleSynthReussiteHybrideMin{} au moins sur les graphes
-synthétiques). Pour le modèle transparent, chaque vérification s'exécute dans Neo4j, par
-transaction annulée.
+synthétiques). Ces mesures sont faites en mémoire, sur l'export du graphe ; la
+règle a été rejouée dans Neo4j, par transactions annulées, sur \RegleNeoNb{} prédictions du modèle
+transparent, avec les mêmes choix, et ne l'a pas été pour la boîte noire.
