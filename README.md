@@ -70,6 +70,12 @@ suffisent : leur nécessité vaut 0,996. Pour « American Beauty » recommandé 
 - Pour la boîte noire, **aucun avantage** du classement des chemins par un poids pénalisant les hubs
   **sur un tirage au hasard** n'est mesuré : pour les deux modèles étudiés, l'heuristique
   structurelle n'est fidèle qu'à celui qui calcule comme elle.
+- **Faisceaux contre hasard, à nombre d'arêtes égal** (tableau ci-dessous) : leur nécessité tient surtout
+  à leur taille. Des chemins tirés au hasard font presque aussi souvent sortir le film du top 10, et pour
+  la boîte noire ils emportent même une plus grande part de l'effet (0,39 contre 0,28). Ce que les
+  faisceaux apportent, c'est la suffisance : gardés seuls, ils maintiennent la recommandation bien plus
+  souvent. En **retrait strict** (seules les arêtes propres aux chemins cités sont retirées), trois
+  faisceaux ne font plus basculer que 26 % (transparent) et 3 % (boîte noire) des recommandations.
 - La suffisance mesurée classiquement est en partie un artefact (décalage de distribution) ; des
   relations aléatoires ajoutées au graphe se glissent dans les explications sans que les mesures de
   fidélité le signalent.
@@ -83,6 +89,25 @@ suffisent : leur nécessité vaut 0,996. Pour « American Beauty » recommandé 
 *Nécessité (en haut) et suffisance (en bas) des explications sur les utilisateurs de test de
 MovieLens, selon le nombre effectif de chemins `N_eff` entre l'utilisateur et le film.*
 
+### Trois faisceaux contre le hasard
+
+Sur les 399 prédictions de test de chaque modèle, cinq tirages par prédiction ; entre crochets,
+l'intervalle de confiance à 95 % (utilisateurs rééchantillonnés).
+
+| Modèle | Explication | Arêtes | Bascule (retirée) | Maintien (gardée seule) | Les deux | Bascule stricte |
+|---|---|--:|--:|--:|--:|--:|
+| Transparent | 3 faisceaux choisis | 312 | 99 % [97 ; 100] | 89 % [84 ; 93] | **88 %** [83 ; 93] | 26 % [20 ; 33] |
+| | 3 faisceaux au hasard | 148 | 57 % [53 ; 62] | 46 % [41 ; 51] | 37 % [32 ; 42] | 7 % [4 ; 10] |
+| | chemins au hasard, même taille | 312 | 91 % [88 ; 93] | 12 % [8 ; 16] | 12 % [8 ; 16] | 10 % [7 ; 14] |
+| Boîte noire | 3 faisceaux choisis | 163 | 97 % [94 ; 99] | 70 % [64 ; 75] | **69 %** [63 ; 74] | 3 % [1 ; 5] |
+| | 3 faisceaux au hasard | 99 | 69 % [65 ; 73] | 32 % [28 ; 37] | 30 % [25 ; 34] | 2 % [0 ; 3] |
+| | chemins au hasard, même taille | 163 | 88 % [85 ; 91] | 15 % [11 ; 20] | 15 % [10 ; 20] | 3 % [1 ; 6] |
+
+Source : `results/tables/temoins_faisceaux.csv` (`scripts/05_complements.py temoins`). Avec la bascule
+stricte, la règle hybride présentée plus haut réussit encore dans 100 % des cas pour le modèle
+transparent, mais avec 1 367 arêtes, et dans 88,5 % avec 978 arêtes pour la boîte noire
+(`results/tables/regles_movielens_decision_stricte.csv`).
+
 Les chiffres, tableaux et figures sont dans le rapport ; `results/resume.json` en est la source.
 `tools/make_report_tables.py` produit tous les nombres cités et signale les affirmations du texte
 que de nouveaux résultats contrediraient.
@@ -95,7 +120,7 @@ petit graphe aléatoire.
 
 ```bash
 pip install -r requirements.txt
-python -m pytest tests -q          # 29 tests, quelques secondes
+python -m pytest tests -q          # 32 tests, quelques secondes
 ```
 
 L'intégration continue ([.github/workflows/ci.yml](.github/workflows/ci.yml)) rejoue à chaque push
@@ -131,6 +156,8 @@ docker compose up -d neo4j                    # Neo4j Browser : http://127.0.0.1
 .venv\Scripts\python.exe scripts\05_complements.py portee
 .venv\Scripts\python.exe scripts\05_complements.py bruit
 .venv\Scripts\python.exe scripts\05_complements.py graines   # robustesse aux tirages aléatoires
+.venv\Scripts\python.exe scripts\05_complements.py temoins   # faisceaux contre hasard, à taille égale
+.venv\Scripts\python.exe scripts\05_complements.py classement  # tête de classement contre popularité
 .venv\Scripts\python.exe scripts\06_verification_neo4j.py  # Cypher / GDS contre Python
 .venv\Scripts\python.exe scripts\07_analyse.py             # tableaux, figures, results\resume.json
 .venv\Scripts\python.exe scripts\08_regle_neo4j.py         # étape 8 : la règle vérifiée dans Neo4j

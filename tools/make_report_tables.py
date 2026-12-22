@@ -235,6 +235,37 @@ def part_predictors() -> None:
         r = test.loc[f"chemins CF sans apprentissage ({wgt})"]
         M(f"AucSansApprentissage{short}", num(r["auc_global"], 3))
 
+    # Tête de classement : écart à la popularité, apparié par utilisateur.
+    gaps = read("tables/predicteurs_intervalles.csv").set_index(["predicteur", "mesure"])
+    metrics = (("hit@10", "Hit"), ("ndcg@10", "Ndcg"), ("mrr", "Mrr"), ("auc", "AucMoyenne"))
+    rows = [[PREDICTOR_LABELS["popularite"]] + [c for m, _ in metrics[:3] for c in (num(test.loc["popularite", m], 3), "--")]]
+    for name, key in (("chemins", "chemins appris (rw)"), ("fastrp", FASTRP_NAME), ("fastrp_het", FASTRP_HET_NAME)):
+        cells = [PREDICTOR_LABELS[key]]
+        for metric, short in metrics:
+            r = gaps.loc[(name, metric)]
+            text = f"{num(r['ecart'], 3)} [{num(r['ecart_bas'], 3)} ; {num(r['ecart_haut'], 3)}]"
+            M(f"Ecart{short}{MODELS[name]}", text)
+            if short != "AucMoyenne":
+                cells += [num(test.loc[key, metric], 3), text]
+        rows.append(cells)
+        M(f"NdcgDixTest{MODELS[name]}", num(test.loc[key, "ndcg@10"], 3))
+        M(f"MrrTest{MODELS[name]}", num(test.loc[key, "mrr"], 3))
+        claim(gaps.loc[(name, "auc"), "ecart_bas"] > 0, f"l'AUC par utilisateur ne dépasse plus la popularité ({name}) : section 4")
+    M("NdcgDixTestPopularite", num(test.loc["popularite", "ndcg@10"], 3))
+    M("MrrTestPopularite", num(test.loc["popularite", "mrr"], 3))
+    table("tete_classement", "lrcrcrc",
+          [r" & \multicolumn{2}{c}{Hit@10} & \multicolumn{2}{c}{NDCG@10} & \multicolumn{2}{c}{MRR} \\",
+           r"\cmidrule(lr){2-3}\cmidrule(lr){4-5}\cmidrule(lr){6-7}",
+           r"Prédicteur & valeur & écart & valeur & écart & valeur & écart \\"], rows,
+          r"Tête de classement : écart à la popularité, apparié par utilisateur de test, avec son intervalle de "
+          r"confiance à 95~\% (5\,000 rééchantillonnages des utilisateurs).", "tab:tete", size=r"\footnotesize",
+          tabcolsep="4pt")
+    claim(all(gaps.loc[("chemins", m), "ecart_bas"] <= 0 for m, _ in metrics[:3]),
+          "tête de classement : le modèle transparent dépasse désormais la popularité (section 4, README, page)")
+    claim(gaps.loc[("fastrp", "mrr"), "ecart_bas"] > 0 and gaps.loc[("fastrp", "ndcg@10"), "ecart_bas"] > 0
+          and gaps.loc[("fastrp", "hit@10"), "ecart_bas"] <= 0,
+          "tête de classement : les écarts de FastRP à la popularité ne sont plus ceux décrits (section 4, README, page)")
+
     # Configurations retenues : le texte les cite à partir de ces nombres.
     choice = json.loads((RES / "predicteurs" / "choix.json").read_text(encoding="utf-8"))
     for key, short in (("fastrp", "Fastrp"), ("fastrp_het", "FastrpHet")):
@@ -522,6 +553,85 @@ def part_movielens() -> None:
     summary = json.loads((RES / "resume.json").read_text(encoding="utf-8"))
     for model, v in summary["movielens"]["correlation_neff_necessite"].items():
         M(f"CorrNeffNec{MODELS[model]}", num(v, 2))
+
+
+# ---------------------------------------------------------------------------
+# Témoins des faisceaux, bascule stricte, films expliqués
+# ---------------------------------------------------------------------------
+CONTROL_ROWS = [("faisceaux", "Choisis", "choisis"), ("faisceaux_alea", "FaisceauxAlea", "au hasard"),
+                ("chemins_alea_aretes", "CheminsAlea", "chemins au hasard, même nombre d'arêtes")]
+CONTROL_COLS = [("nec_share", "Nec", num), ("flip_plus", "Bascule", pct), ("kept_only", "Maintien", pct),
+                ("reussite", "Reussite", pct), ("flip_strict", "BasculeStricte", lambda v: pct(v, 1))]
+
+
+def part_controls() -> None:
+    from xaigraph import analysis
+
+    t = read("tables/temoins_faisceaux.csv").set_index(["model", "k", "explainer"])
+    rows = []
+    for model in ("chemins", "fastrp"):
+        if rows:
+            rows.append(r"\midrule")
+        rows.append(rf"\multicolumn{{7}}{{l}}{{\emph{{{MODEL_TITLES[model]}}}}} \\")
+        for k in (1, 3):
+            for name, tag, label in CONTROL_ROWS:
+                r = t.loc[(model, k, name)]
+                unit = "" if name == "chemins_alea_aretes" else f"{k} faisceau{'x' if k > 1 else ''} "
+                if name == "faisceaux" and k == 1:
+                    label = "choisi"
+                cells = [(unit + label)[0].upper() + (unit + label)[1:], integer(r["n_edges"])]
+                M(f"TemoinAretes{tag}{K_NAMES[k]}{MODELS[model]}", integer(r["n_edges"]))
+                for col, short, fmt in CONTROL_COLS:
+                    bare = lambda v: fmt(v).replace(r"~\%", "")
+                    cells.append(f"{fmt(r[col])} [{bare(r[col + '_bas'])} ; {bare(r[col + '_haut'])}]")
+                    M(f"Temoin{short}{tag}{K_NAMES[k]}{MODELS[model]}", fmt(r[col]))
+                    if name != "faisceaux":
+                        g = [r[f"ecart_{col}{end}"] for end in ("", "_bas", "_haut")]
+                        M(f"TemoinEcart{short}{tag}{K_NAMES[k]}{MODELS[model]}",
+                          f"{num(g[0], 2)} [{num(g[1], 2)} ; {num(g[2], 2)}]")
+                rows.append(cells)
+            if k == 1:
+                rows.append(r"\addlinespace")
+    table("temoins", "lrccccc",
+          [r"Explication & Arêtes & Nécessité & Bascule & Maintien & Bascule et maintien & Bascule stricte \\"], rows,
+          f"Les faisceaux contre le hasard, sur les {MACROS['NbInstances']} prédictions de test de chaque modèle : faisceaux "
+          r"tirés au hasard, puis chemins tirés au hasard jusqu'à compter exactement autant d'arêtes que les faisceaux "
+          r"choisis (cinq tirages par prédiction). Entre crochets : intervalle de confiance à 95~\%, par rééchantillonnage "
+          r"des utilisateurs. Bascule stricte : on ne retire que les arêtes médianes, propres aux chemins cités.",
+          "tab:temoins", size=r"\scriptsize", tabcolsep="3.5pt")
+    claim((t["aretes_egales"].xs("chemins_alea_aretes", level="explainer") == 1).all(),
+          "témoins : un tirage de chemins n'a pas le même nombre d'arêtes que les faisceaux (section 7)")
+    three = lambda m, name: t.loc[(m, 3, name)]
+    claim(three("fastrp", "chemins_alea_aretes")["ecart_nec_share_haut"] < 0,
+          "témoins : pour la boîte noire, les chemins au hasard ne sont plus plus nécessaires que les faisceaux")
+    claim(three("chemins", "chemins_alea_aretes")["ecart_nec_share_bas"] <= 0 <= three("chemins", "chemins_alea_aretes")["ecart_nec_share_haut"],
+          "témoins : la nécessité des faisceaux diffère désormais de celle du hasard (transparent)")
+    claim(three("fastrp", "chemins_alea_aretes")["ecart_flip_strict_bas"] <= 0 <= three("fastrp", "chemins_alea_aretes")["ecart_flip_strict_haut"],
+          "témoins : la bascule stricte des faisceaux diffère désormais de celle du hasard (boîte noire)")
+    for m in ("chemins", "fastrp"):
+        for name in ("faisceaux_alea", "chemins_alea_aretes"):
+            claim(three(m, name)["ecart_reussite_bas"] > 0.25 and three(m, name)["ecart_flip_plus_bas"] > 0,
+                  f"témoins : les faisceaux ne dépassent plus nettement {name} ({m}) : section 7, README, page")
+
+    strict = read("tables/regles_movielens_decision_stricte.csv").set_index(["model", "rule"])
+    for m, short in MODELS.items():
+        for rule, tag in (("adaptative (hybride)", "AdaptHybride"), ("fixe : 1 méta-chemins", "UnMeta"), ("oracle", "Oracle")):
+            r = strict.loc[(m, rule)]
+            M(f"RegleStricteReussite{tag}{short}", pct(r["reussite"], 1))
+            M(f"RegleStricteAretes{tag}{short}", integer(r["aretes"]))
+        M(f"RegleStrictePartMetaAdaptHybride{short}", pct(strict.loc[(m, "adaptative (hybride)"), "part_méta-chemins"]))
+
+    summary = json.loads((RES / "resume.json").read_text(encoding="utf-8"))
+    for m, v in summary["films_expliques"].items():
+        M(f"NbFilmsExpliques{MODELS[m]}", integer(v["films"]))
+        M(f"PartCinqFilms{MODELS[m]}", pct(v["part_cinq_premiers"]))
+
+    # Dernier échelon de l'échelle : s'il réussit toujours, la réussite de la règle est acquise d'avance.
+    rows_all, _ = analysis.load_explanations()
+    two = rows_all[(rows_all["explainer"] == "meta_chemins") & (rows_all["k"] == 2) & (rows_all["model"] == "chemins")]
+    ok = (two["flip_plus"] == 1) & (two["kept_only"] == 1)
+    M("ReussiteDeuxMetaTransparent", pct(ok.mean()))
+    claim(ok.all(), "deux méta-chemins ne réussissent plus toujours (transparent) : section 9, « attendu par construction »")
 
 
 # ---------------------------------------------------------------------------
@@ -1258,7 +1368,7 @@ def check_sections() -> list[str]:
 
 def main() -> None:
     sys.stdout.reconfigure(encoding="utf-8")
-    for part in (part_graph, part_predictors, part_movielens, part_structure, part_rules, part_complements,
+    for part in (part_graph, part_predictors, part_movielens, part_controls, part_structure, part_rules, part_complements,
                  part_seeds, part_verification, part_examples, part_rule_neo4j, part_colab):
         part()
     lines = ["% Fichier généré par tools/make_report_tables.py -- ne pas modifier à la main."]

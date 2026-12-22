@@ -100,7 +100,8 @@ chemins qui passent par elle ; mais ces arêtes ne forment aucun chemin complet 
 est nulle pour le modèle transparent, de \SufVoisinsTroisFastrp{} pour la boîte noire, et elles ne
 maintiennent jamais le film dans le top 10.
 
-\paragraph{4. Les faisceaux combinent les deux propriétés.} Trois films aimés \emph{avec} tous
+\paragraph{4. Les faisceaux combinent les deux propriétés ; seule la seconde les distingue nettement du
+hasard à taille égale.} Trois films aimés \emph{avec} tous
 les chemins qui les relient au film recommandé font perdre \NecFaisceauxTroisTransparent{} de
 l'effet (transparent) et \NecFaisceauxTroisFastrp{} (boîte noire), et suffisent à en restaurer
 \SufFaisceauxTroisTransparent{} et \SufFaisceauxTroisFastrp{}. Au niveau de la décision, le
@@ -109,7 +110,8 @@ résultat est plus net encore : sans ces trois faisceaux, le film quitte le top 
 reste dans \MaintienFaisceauxTroisTransparent{} et \MaintienFaisceauxTroisFastrp{} des cas. Un seul
 faisceau fait déjà basculer \BasculeFaisceauxUnTransparent{} et \BasculeFaisceauxUnFastrp{} des
 recommandations. Le prix est la taille réelle : \AretesFaisceauxTroisTransparent{} et
-\AretesFaisceauxTroisFastrp{} arêtes pour trois unités lues.
+\AretesFaisceauxTroisFastrp{} arêtes pour trois unités lues. Cette taille explique une grande part de la
+bascule : le paragraphe « Les faisceaux contre le hasard », plus bas, le mesure.
 
 \paragraph{5. Un méta-chemin est fidèle parce qu'il dit presque tout.} Le méta-chemin de plus
 grand poids -- « des utilisateurs qui ont aimé vos films ont aimé celui-ci » dans
@@ -135,6 +137,43 @@ transparent. Ce que lit la boîte noire, ce sont d'abord les arêtes incidentes 
 au film -- combien de personnes ont aimé $m$, lesquelles -- bien plus que les chemins complets qui
 les relient. Une explication « par chemins » d'un tel modèle est fidèle par les arêtes qu'elle
 contient, pas par les chemins qu'elle raconte.
+
+\paragraph{Les faisceaux contre le hasard.} Trois chemins au hasard comptent neuf arêtes au plus : ce n'est
+pas une référence équitable pour trois faisceaux, qui en comptent des centaines. Le
+tableau~\ref{tab:temoins} ajoute deux témoins : des faisceaux dont les films d'ancrage sont tirés au hasard,
+et des chemins tirés au hasard jusqu'à compter exactement autant d'arêtes que les faisceaux choisis.
+
+\input{tables/temoins}
+
+\begin{itemize}
+  \item \emph{La nécessité tient surtout au nombre d'arêtes.} À taille égale, des chemins tirés au hasard font
+  sortir le film du top 10 dans \TemoinBasculeCheminsAleaTroisTransparent{} (transparent) et
+  \TemoinBasculeCheminsAleaTroisFastrp{} (boîte noire) des cas, contre
+  \TemoinBasculeChoisisTroisTransparent{} et \TemoinBasculeChoisisTroisFastrp{} pour trois faisceaux. En part
+  de l'effet, aucun écart n'est établi pour le modèle transparent
+  (\TemoinEcartNecCheminsAleaTroisTransparent{}), et l'écart est \emph{en faveur du hasard} pour la boîte
+  noire (\TemoinNecCheminsAleaTroisFastrp{} contre \TemoinNecChoisisTroisFastrp{}, écart
+  \TemoinEcartNecCheminsAleaTroisFastrp{}).
+  \item \emph{Le maintien, lui, vient du choix des faisceaux.} Gardés seuls, les chemins au hasard ne
+  maintiennent le film que dans \TemoinMaintienCheminsAleaTroisTransparent{} et
+  \TemoinMaintienCheminsAleaTroisFastrp{} des cas, contre \TemoinMaintienChoisisTroisTransparent{} et
+  \TemoinMaintienChoisisTroisFastrp{}. Les deux critères réunis, trois faisceaux réussissent dans
+  \TemoinReussiteChoisisTroisTransparent{} et \TemoinReussiteChoisisTroisFastrp{} des cas, contre
+  \TemoinReussiteCheminsAleaTroisTransparent{} et \TemoinReussiteCheminsAleaTroisFastrp{}.
+  \item \emph{Trois faisceaux au hasard font moins bien, avec moins d'arêtes.} Ils réussissent dans
+  \TemoinReussiteFaisceauxAleaTroisTransparent{} et \TemoinReussiteFaisceauxAleaTroisFastrp{} des cas, mais ne
+  comptent que \TemoinAretesFaisceauxAleaTroisTransparent{} et \TemoinAretesFaisceauxAleaTroisFastrp{} arêtes :
+  l'écart mêle le choix des films et la taille.
+  \item \emph{En retrait strict, l'avantage disparaît pour la boîte noire.} Si l'on ne retire que les arêtes
+  médianes, trois faisceaux ne font basculer que \TemoinBasculeStricteChoisisTroisTransparent{} des
+  recommandations du modèle transparent (\TemoinBasculeStricteCheminsAleaTroisTransparent{} au hasard) et
+  \TemoinBasculeStricteChoisisTroisFastrp{} de celles de la boîte noire
+  (\TemoinBasculeStricteCheminsAleaTroisFastrp{} au hasard).
+\end{itemize}
+Pour la boîte noire, on ne peut donc pas dire que les faisceaux désignent ce qui est \emph{nécessaire} : à
+nombre d'arêtes égal, le hasard fait presque aussi souvent basculer la décision et emporte une plus grande
+part de l'effet. Ce que les faisceaux apportent est un sous-graphe qui \emph{suffit} à maintenir la
+recommandation, et qui se lit en trois phrases.
 
 \subsection{Fidélité et taille}
 

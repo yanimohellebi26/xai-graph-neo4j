@@ -14,6 +14,8 @@ import pandas as pd
 
 from . import adaptive, analysis, plots, plots_extra, structure
 from .config import RESULTS_DIR
+from .controls import summarize_controls
+from .evaluation import paired_gaps
 from .metrics import add_derived
 
 MODELS = ("chemins", "fastrp", "fastrp_het")
@@ -43,6 +45,11 @@ def part_predictors(summary: dict) -> None:
     plots.fig_predictors(q)
     summary["predicteurs"] = q[q["split"] == "test"].set_index("predicteur")[
         ["auc_global", "ap_global", "hit@10", "ndcg@10", "mrr", "auc_aime_vs_non_aime"]].round(4).to_dict("index")
+    per_user = RESULTS_DIR / "predicteurs" / "qualite_par_utilisateur.csv"
+    if per_user.exists():
+        gaps = paired_gaps(pd.read_csv(per_user))
+        analysis.save_table(gaps, "predicteurs_intervalles", decimals=5)
+        summary["predicteurs_ecart_popularite"] = gaps[gaps["ecart"].notna()].round(4).to_dict("records")
     summary["choix"] = json.loads((RESULTS_DIR / "predicteurs" / "choix.json").read_text(encoding="utf-8"))
 
 
@@ -223,6 +230,33 @@ def part_rules(summary: dict, test_rows, synth_rows) -> None:
         summary["regles_synthetique"] = out_synth
 
 
+def part_controls(summary: dict, test_rows) -> None:
+    """Les faisceaux contre le hasard, et les règles jugées avec la bascule stricte."""
+    files = sorted((RESULTS_DIR / "temoins").glob("faisceaux_*_test.parquet"))
+    if files:
+        table = summarize_controls(pd.concat([pd.read_parquet(f) for f in files], ignore_index=True))
+        analysis.save_table(table, "temoins_faisceaux")
+        summary["temoins_faisceaux"] = table.round(3).to_dict("records")
+    if test_rows is None:
+        return
+    # Films distincts parmi les prédictions expliquées : elles se concentrent sur peu de titres.
+    pairs = test_rows.drop_duplicates(["model", "user", "movie"])
+    summary["films_expliques"] = {
+        m: {"predictions": int(len(g)), "films": int(g["movie"].nunique()),
+            "part_cinq_premiers": round(float(g["movie"].value_counts().head(5).sum() / len(g)), 4)}
+        for m, g in pairs.groupby("model")}
+    if "regles_movielens" in summary:
+        # Bascule stricte : on ne retire que les arêtes médianes, propres aux chemins cités. Les seuils
+        # restent ceux du critère décisionnel.
+        kept = summary["regles_movielens"]["decision"]
+        strict = test_rows.assign(flip_plus=test_rows["flip_strict"].fillna(0.0))
+        rs = adaptive.summarize_rules(adaptive.apply_rules(
+            strict, budget=BUDGET, tau_c=kept["seuils_couverture"], criterion="decision",
+            n_eff_min=kept["seuils_redondance"]))
+        analysis.save_table(rs, "regles_movielens_decision_stricte")
+        summary["regles_movielens_strict"] = rs.round(3).to_dict("records")
+
+
 def part_complements(summary: dict) -> None:
     imp = RESULTS_DIR / "movielens" / "importance_chemins.csv"
     if imp.exists():
@@ -287,6 +321,7 @@ def build_all(verbose: bool = True) -> dict:
     test_rows = part_movielens(summary)
     synth_rows = part_structure(summary)
     part_rules(summary, test_rows, synth_rows)
+    part_controls(summary, test_rows)
     part_complements(summary)
     out = RESULTS_DIR / "resume.json"
     out.write_text(json.dumps(summary, indent=1, ensure_ascii=False, default=str), encoding="utf-8")

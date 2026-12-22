@@ -1,0 +1,19 @@
+\begin{table}[H]
+\centering\footnotesize
+\setlength{\tabcolsep}{4pt}
+\resizebox{\ifdim\width>\linewidth\linewidth\else\width\fi}{!}{%
+\begin{tabular}{lrcrcrc}
+\toprule
+ & \multicolumn{2}{c}{Hit@10} & \multicolumn{2}{c}{NDCG@10} & \multicolumn{2}{c}{MRR} \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}\cmidrule(lr){6-7}
+Prédicteur & valeur & écart & valeur & écart & valeur & écart \\
+\midrule
+Popularité (nombre de \texttt{LIKES} reçus) & 0{,}256 & -- & 0{,}052 & -- & 0{,}108 & -- \\
+\textbf{Transparent} (cinq méta-chemins appris, $1/d$) & 0{,}323 & 0{,}068 [0{,}000 ; 0{,}135] & 0{,}060 & 0{,}008 [\ensuremath{-}0{,}014 ; 0{,}026] & 0{,}134 & 0{,}026 [\ensuremath{-}0{,}006 ; 0{,}058] \\
+\textbf{Boîte noire FastRP} (\texttt{LIKES} seules) & 0{,}346 & 0{,}090 [\ensuremath{-}0{,}015 ; 0{,}195] & 0{,}083 & 0{,}032 [0{,}000 ; 0{,}064] & 0{,}189 & 0{,}081 [0{,}021 ; 0{,}145] \\
+\textbf{Boîte noire FastRP hétérogène} & 0{,}346 & 0{,}090 [\ensuremath{-}0{,}015 ; 0{,}203] & 0{,}083 & 0{,}031 [\ensuremath{-}0{,}001 ; 0{,}064] & 0{,}192 & 0{,}084 [0{,}021 ; 0{,}149] \\
+\bottomrule
+\end{tabular}}
+\caption{Tête de classement : écart à la popularité, apparié par utilisateur de test, avec son intervalle de confiance à 95~\% (5\,000 rééchantillonnages des utilisateurs).}
+\label{tab:tete}
+\end{table}

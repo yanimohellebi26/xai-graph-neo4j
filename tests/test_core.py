@@ -219,6 +219,50 @@ def test_explainers_structure(g):
     assert 1 <= len(cf.edges) <= 3 and cf.calls > 0
 
 
+def test_bundle_controls_have_the_same_size_as_the_chosen_bundles(g):
+    """Témoins des faisceaux : mêmes nombres d'arêtes (chemins au hasard) ou de faisceaux (ancres au hasard)."""
+    from xaigraph.controls import random_bundles, random_paths_with_edges
+    from xaigraph.explainers import explain_bundles
+
+    snap = g.snapshot()
+    pred = PathPredictor("rw")
+    checked = 0
+    for u in g.users:
+        for m in np.setdiff1d(g.movies, snap.neighbors(u))[:4]:
+            case = UserCase(int(u), np.inf, "test", np.array([m]), np.array([], int), snap.neighbors(u), snap.neighbors(u))
+            inst = make_instance(pred, case, int(m), snap, np.setdiff1d(g.movies, snap.neighbors(u)))
+            p = inst.paths
+            for k in (1, 3):
+                rng = np.random.default_rng([int(u), int(m), k])
+                chosen = explain_bundles(inst, k)
+                paths = random_paths_with_edges(inst, chosen.edges.size, rng)
+                assert paths.edges.size == chosen.edges.size                      # même taille, exactement
+                assert set(paths.edges) == set(p.edges_of(paths.path_idx)) <= set(inst.C)
+                assert set(paths.strict_edges) == set(p.e2[paths.path_idx])
+                bundles = random_bundles(inst, k, rng)
+                anchors = {a for _, a in bundles.units}
+                assert len(anchors) == len(chosen.units)
+                assert set(bundles.path_idx) == set(np.flatnonzero(np.isin(p.m1, list(anchors))))
+                checked += 1
+    assert checked > 50
+
+
+def test_control_summary_is_paired_and_bounded():
+    import pandas as pd
+    from xaigraph.controls import CHOSEN, RANDOM_BUNDLES, RANDOM_PATHS, summarize_controls
+
+    base = {"model": "chemins", "k": 3, "logit": 2.0, "logit_noC": 0.0, "n_edges": 9, "n_edges_strict": 3,
+            "logit_only": 1.0, "rank_only": 5, "logit_strict": 1.8, "rank_strict": 2}
+    rows = [{**base, "user": u, "movie": 1, "explainer": e, "tirage": d, "logit_minus": lm, "rank_minus": r}
+            for u in range(8) for e, d, lm, r in ((CHOSEN, 0, 0.0, 30), (RANDOM_BUNDLES, 0, 1.0, 30),
+                                                  (RANDOM_BUNDLES, 1, 1.0, 3), (RANDOM_PATHS, 0, 0.0, 30))]
+    s = summarize_controls(pd.DataFrame(rows), n_boot=50).set_index("explainer")
+    assert s.loc[RANDOM_BUNDLES, "flip_plus"] == 0.5 and s.loc[RANDOM_BUNDLES, "ecart_flip_plus"] == 0.5
+    assert s.loc[RANDOM_BUNDLES, "ecart_nec_share"] == pytest.approx(0.5) and s.loc[RANDOM_PATHS, "ecart_nec_share"] == 0
+    assert s.loc[CHOSEN, "nec_share_bas"] <= s.loc[CHOSEN, "nec_share"] <= s.loc[CHOSEN, "nec_share_haut"]
+    assert (s["aretes_egales"] == 1).all()
+
+
 def test_rank_counts_ties_as_half(g):
     snap = g.snapshot()
     u, m = pick_pair(snap)
@@ -393,6 +437,19 @@ def test_adaptive_rules_on_handmade_table():
     h = applied[(applied.user == 0) & (applied.rule == ad.RULE_HYBRID)].iloc[0]
     assert (h.level, h.n_units, h.calls) == ("chemins", 3, 1 + 2 * 2)
     assert ad.calibrate_n_eff_min(pd.DataFrame(rows), tau=0.5, grid=(3, 10))["chemins"] == 10.0
+
+
+def test_paired_gaps_compare_the_same_users():
+    import pandas as pd
+    from xaigraph.evaluation import paired_gaps
+
+    users = np.arange(20)
+    ref = pd.DataFrame({"predicteur": "popularite", "user": users, "auc": 0.5, "hit@10": 0.0, "ndcg@10": 0.0, "mrr": users / 100})
+    other = ref.assign(predicteur="m", mrr=ref["mrr"] + 0.1).sample(frac=1, random_state=0)     # ordre différent
+    gaps = paired_gaps(pd.concat([ref, other]), n_boot=100).set_index(["predicteur", "mesure"])
+    r = gaps.loc[("m", "mrr")]
+    assert r["ecart"] == pytest.approx(0.1) and r["ecart_bas"] == pytest.approx(0.1) == r["ecart_haut"]
+    assert (r["gagnants"], r["perdants"]) == (20, 0) and np.isnan(gaps.loc[("popularite", "mrr"), "ecart"])
 
 
 def test_metric_helpers():

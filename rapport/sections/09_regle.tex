@@ -201,6 +201,19 @@ la règle hybride réussit encore dans \RegleReussiteAdaptHybridePartsHautTransp
 une décision de conception : expliquer \emph{la décision} et rendre compte \emph{du score} sont
 deux objectifs différents, et aucun n'est systématiquement le plus exigeant.
 
+\subsection{Avec la bascule stricte}
+
+Le critère décisionnel retire toutes les arêtes de l'explication, y compris les arêtes $u - m_1$ et $x - m$
+partagées avec d'autres chemins. Si l'on exige que la décision bascule en ne retirant que les arêtes médianes,
+propres aux chemins cités (seuils de redondance inchangés), la règle hybride réussit encore dans
+\RegleStricteReussiteAdaptHybrideTransparent{} des cas pour le modèle transparent, mais avec
+\RegleStricteAretesAdaptHybrideTransparent{} arêtes au lieu de \RegleAretesAdaptHybrideDecisionTransparent{} ;
+pour la boîte noire, elle tombe à \RegleStricteReussiteAdaptHybrideFastrp{}, avec
+\RegleStricteAretesAdaptHybrideFastrp{} arêtes au lieu de \RegleAretesAdaptHybrideDecisionFastrp{}, et retient
+un méta-chemin dans \RegleStrictePartMetaAdaptHybrideFastrp{} des cas. L'oracle ne fait pas mieux
+(\RegleStricteReussiteOracleFastrp{}). La compacité des explications de la règle repose donc en grande partie
+sur les arêtes partagées, surtout pour la boîte noire.
+
 \subsection{La règle vérifiée dans Neo4j}
 \label{sec:regle-neo4j}
 

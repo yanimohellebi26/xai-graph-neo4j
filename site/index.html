@@ -324,10 +324,20 @@ footer{font-size:14px}
      <li><p><b>Transparent : 3 chemins suffisent mais ne sont pas nécessaires.</b> Gardés seuls, ils restaurent 0,98 de l'effet ; retirés, ils n'en font perdre que 0,18. Le film ne sort du top 10 que dans 15 % des cas.</p></li>
      <li><p><b>Boîte noire : les « meilleurs » chemins ne font pas mieux que le hasard.</b> 0,03 de nécessité dans les deux cas, intervalles de confiance qui se recouvrent.</p></li>
      <li><p><b>Les voisins seuls ne suffisent jamais</b> : des arêtes isolées ne forment aucun chemin complet (suffisance 0 pour le transparent).</p></li>
-     <li><p><b>Les faisceaux font les deux.</b> Sans 3 faisceaux, le film quitte le top 10 dans <b>99 %</b> (transparent) et <b>97 %</b> (boîte noire) des cas. Prix : 312 et 163 arêtes derrière 3 phrases.</p></li>
+     <li><p><b>Les faisceaux suffisent ; leur nécessité vient surtout de leur taille.</b> Sans 3 faisceaux, le film quitte le top 10 dans 99 % (transparent) et 97 % (boîte noire) des cas. Mais des chemins au hasard comptant autant d'arêtes (312 et 163) y arrivent aussi dans 91 % et 88 % des cas. La différence est ailleurs : gardés seuls, les faisceaux maintiennent le film dans <b>89 %</b> et <b>70 %</b> des cas, le hasard dans <b>12 %</b> et <b>15 %</b>.</p></li>
      <li><p><b>Un méta-chemin est fidèle parce qu'il dit presque tout</b> : 0,98 de nécessité, mais 96 % du poids et 1 613 arêtes. C'est un résumé, pas une sélection.</p></li>
     </ol>
    </div>
+  </div>
+
+  <div style="margin-top:28px">
+   <h3>Trois faisceaux contre le hasard</h3>
+   <p class="small mute">Part des 399 prédictions de chaque modèle, avec l'intervalle de confiance à 95 % (cinq tirages au hasard par prédiction). « Même taille » : des chemins tirés au hasard jusqu'à compter exactement autant d'arêtes que les trois faisceaux.</p>
+   <div class="scroll"><table class="stack">
+    <thead><tr><th>Explication</th><th class="n">Arêtes</th><th class="n">Bascule (retirée)</th><th class="n">Maintien (gardée seule)</th><th class="n">Les deux</th><th class="n">Bascule stricte</th></tr></thead>
+    <tbody id="ctrlTab"></tbody>
+   </table></div>
+   <p style="margin-top:10px"><b>Pour la boîte noire, les faisceaux ne désignent pas ce qui est nécessaire</b> : à taille égale, le hasard emporte même une plus grande part de l'effet (0,39 contre 0,28). Et en <b>retrait strict</b>, où l'on n'enlève que les arêtes propres aux chemins cités, trois faisceaux ne font basculer que 3 % de ses recommandations, comme le hasard. Leur apport est un sous-graphe qui suffit à maintenir la recommandation et se lit en trois phrases.</p>
   </div>
 
   <div class="grid3" style="margin-top:22px">
@@ -428,6 +438,7 @@ footer{font-size:14px}
    <div>
     <h3>Le niveau choisi suit la redondance</h3>
     <p>Pour le modèle transparent : sous 30 chemins effectifs, la règle retient <b>toujours des chemins</b> ; entre 30 et 100, encore 36 % du temps ; au-delà, presque toujours des <b>faisceaux</b>, et un méta-chemin dans 32 % des cas au-dessus de 1 000.</p>
+    <p>Avec la <b>bascule stricte</b> (on ne retire que les arêtes propres aux chemins cités), l'hybride réussit encore dans 100 % des cas pour le transparent, mais avec 1 367 arêtes au lieu de 364 ; pour la boîte noire, elle tombe à <b>88,5 %</b>, avec 978 arêtes au lieu de 240.</p>
     <p>Sur les 57 graphes synthétiques, <b>sans aucun nouveau réglage</b>, l'hybride réussit dans <b>100 %</b> (transparent) et <b>98,7 %</b> (boîte noire) des cas. Les échecs restants : aucune explication de l'échelle ne marchait.</p>
    </div>
    <div class="box">
@@ -630,6 +641,11 @@ const cap=1.2,w=v=>Math.max(0,Math.min(v,cap))/cap*100;
 $('#nsRows').innerHTML=ns.map(([l,t,b])=>`<div class="grp" style="color:var(--ink);font-size:15px">${l}</div>`+
  [['nécessité',0],['suffisance',1]].map(([m,i])=>`<span class="lab small">${m}</span><div style="display:grid;gap:3px"><div class="bar" style="height:12px"><i style="width:${w(t[i])}%"></i></div><div class="bar" style="height:12px"><i class="bk" style="width:${w(b[i])}%"></i></div></div><span class="num small">${fr(t[i])}<br><span style="font-weight:500">${fr(b[i])}</span></span>`).join('')).join('');
 
+/* ---------- Bundles against chance ---------- */
+const ctrl=[['Modèle transparent'],['3 faisceaux choisis','312','99 % [97 ; 100]','89 % [84 ; 93]','88 % [83 ; 93]','26 % [20 ; 33]',1],['3 faisceaux au hasard','148','57 % [53 ; 62]','46 % [41 ; 51]','37 % [32 ; 42]','7 % [4 ; 10]'],['Chemins au hasard, même taille','312','91 % [88 ; 93]','12 % [8 ; 16]','12 % [8 ; 16]','10 % [7 ; 14]'],
+ ['Boîte noire FastRP'],['3 faisceaux choisis','163','97 % [94 ; 99]','70 % [64 ; 75]','69 % [63 ; 74]','3 % [1 ; 5]',1],['3 faisceaux au hasard','99','69 % [65 ; 73]','32 % [28 ; 37]','30 % [25 ; 34]','2 % [0 ; 3]'],['Chemins au hasard, même taille','163','88 % [85 ; 91]','15 % [11 ; 20]','15 % [10 ; 20]','3 % [1 ; 6]']];
+$('#ctrlTab').innerHTML=ctrl.map(r=>r.length==1?`<tr><th colspan="6">${r[0]}</th></tr>`:`<tr class="${r[6]?'win':''}"><td>${r[0]}</td>${r.slice(1,6).map(c=>`<td class="n">${c}</td>`).join('')}</tr>`).join('');
+
 /* ---------- Redundancy law chart ---------- */
 const law={mlT:[[15,.94],[55,.21],[175,.08],[550,.04],[1800,.03]],mlB:[[15,.12],[55,.03],[175,.03],[550,.01],[1800,0.004]],
  syT:[[11,.38],[23,.27],[70,.15],[319,.09],[1511,.05]],syB:[[11,.32],[23,.14],[70,.03],[319,.01],[1511,.01]]};
@@ -680,7 +696,7 @@ document.querySelectorAll('.stack').forEach(t=>{const hd=[...t.rows[0].cells].ma
 const cons=[
  {t:'La redondance décide de tout',d:'Plus N<sub>eff</sub> est grand, moins quelques chemins expliquent la prédiction.',ev:['MovieLens : 0,94 → 0,03','Synthétique : loi en N<sub>eff</sub><sup>−0,40</sup>','MovieLens au quart : 0,18 → 0,53']},
  {t:'Pour la boîte noire, structure ≈ hasard',d:'Classer les chemins par un poids anti-hubs ne fait pas mieux qu\'un tirage aléatoire.',ev:['MovieLens : 0,03 vs 0,03','Fidélité robuste : indiscernables','Synthétique : hasard ≥ top-3 dans 17/19 configs','5 graines : 0,02–0,03 vs 0,01–0,03']},
- {t:'Changer d\'unité plutôt que de taille',d:'Un faisceau bat vingt chemins ; les faisceaux font basculer la décision presque toujours.',ev:['MovieLens : bascule 99 % / 97 %','5 graines : 94 à 99 %','Synthétique : faisceaux retenus 89–90 %']},
+ {t:'Changer d\'unité plutôt que de taille',d:'Trois faisceaux gardés seuls maintiennent la décision bien plus souvent que des chemins au hasard de même taille. Leur bascule, elle, tient surtout à leur nombre d\'arêtes.',ev:['Maintien : 89 % / 70 %','Hasard, même taille : 12 % / 15 %','MovieLens : bascule 99 % / 97 %','5 graines : 94 à 99 %','Synthétique : faisceaux retenus 89–90 %']},
  {t:'La suffisance seule ment',d:'Un score « suffisant » peut venir d\'un graphe artificiellement vidé, ou d\'un faux lien.',ev:['Fidélité robuste : 0,05 vs 0,075','Bruit : 61 % à 95 % d\'explications contaminées']},
  {t:'La structure dit où chercher, le modèle quand s\'arrêter',d:'Sans le modèle, la règle se réfugie dans le résumé ; avec lui, elle trouve des explications 4 fois plus petites.',ev:['MovieLens : 100 % / 100 %','Synthétique : 100 % / 98,7 %','Neo4j : 20/20, même choix']},
  {t:'Les conclusions ne dépendent pas du tirage',d:'Réappris avec 5 graines, les modèles changent un peu (la boîte noire recommande d\'autres films) mais les constats restent.',ev:['AUC transparent 0,865–0,867','AUC boîte noire 0,841–0,853','Recos communes : 93 %+ / 22–44 %']}];
