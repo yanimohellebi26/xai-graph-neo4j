@@ -79,6 +79,32 @@ def _user_metrics(z: np.ndarray, case, cand: np.ndarray, pos: np.ndarray, neg: n
     return row, yy, zz
 
 
+HEAD_METRICS = ("auc", "hit@10", "ndcg@10", "mrr")
+
+
+def paired_gaps(per_user: pd.DataFrame, reference: str = "popularite", metrics=HEAD_METRICS,
+                n_boot: int = 5000, seed: int = 0) -> pd.DataFrame:
+    """Écart de chaque prédicteur à la référence, apparié par utilisateur, avec un intervalle à 95 %.
+
+    `per_user` : une ligne par (prédicteur, utilisateur). Les mêmes rééchantillonnages d'utilisateurs
+    servent à toutes les mesures. `gagnants` et `perdants` comptent les utilisateurs pour qui le
+    prédicteur fait mieux, ou moins bien, que la référence."""
+    wide = per_user.pivot(index="user", columns="predicteur", values=list(metrics))
+    idx = np.random.default_rng(seed).integers(0, len(wide), size=(n_boot, len(wide)))
+    out = []
+    for name in per_user["predicteur"].unique():
+        for metric in metrics:
+            values = wide[(metric, name)].to_numpy()
+            row = {"predicteur": name, "mesure": metric, "utilisateurs": len(wide), "moyenne": values.mean()}
+            if name != reference:
+                gap = values - wide[(metric, reference)].to_numpy()
+                lo, hi = np.percentile(gap[idx].mean(1), [2.5, 97.5])
+                row.update(ecart=gap.mean(), ecart_bas=lo, ecart_haut=hi, gagnants=int((gap > 0).sum()),
+                           perdants=int((gap < 0).sum()))
+            out.append(row)
+    return pd.DataFrame(out)
+
+
 def evaluate(preds, dataset: Dataset, split: str = "test", n_neg: int = 100, k: int = 10,
              seed: int = 0):
     """Qualité de prédiction : AUC/AP (négatifs tirés), classement complet, aimé vs non aimé.

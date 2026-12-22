@@ -129,7 +129,7 @@ footer{font-size:14px}
     <div class="kpi"><strong>28 863</strong><span>nœuds dans Neo4j (MovieLens enrichi)</span></div>
     <div class="kpi"><strong>61 845</strong><span>explications évaluées sur le test</span></div>
     <div class="kpi"><strong>57</strong><span>graphes synthétiques en plus</span></div>
-    <div class="kpi"><strong>100 %</strong><span>de réussite pour la règle finale (MovieLens)</span></div>
+    <div class="kpi"><strong>4× moins</strong><span>d'arêtes que le résumé par un méta-chemin, pour la règle finale (364 et 240 contre 1 613 et 1 014)</span></div>
    </div>
   </div>
 
@@ -244,10 +244,24 @@ footer{font-size:14px}
    <div>
     <h3>Ce qu'il faut retenir</h3>
     <p><b>Plus on pénalise les « hubs »</b> (films et utilisateurs très connectés), meilleure est la prédiction : de 0,785 (simple comptage) à 0,851 (marche aléatoire), sans rien apprendre.</p>
-    <p><b>Le modèle transparent appris (0,866) et la boîte noire (0,841) sont de qualité comparable</b> : on explique des prédictions raisonnables, pas des prédictions au hasard.</p>
+    <p><b>En AUC, le modèle transparent appris (0,866) et la boîte noire (0,841) sont proches</b>, et tous deux au-dessus de la popularité (0,779). En tête de liste, là où se trouvent les recommandations qu'on explique, l'avance est bien moins sûre (tableau ci-dessous).</p>
     <p>Distinguer, parmi les films qu'un utilisateur va voir, ceux qu'il aimera de ceux qu'il n'aimera pas reste difficile pour tous (AUC ≤ 0,57) : la structure prédit surtout <b>quels films seront vus</b>.</p>
     <p class="say"><b>Pas de deep learning ni de GNN dans ce projet.</b> La boîte noire est FastRP : une propagation de vecteurs aléatoires dans le graphe, sans apprentissage, suivie d'une régression logistique. C'est le cousin non appris d'un GNN ; le rapport le signale dans ses limites.</p>
    </div>
+  </div>
+  <div style="margin-top:28px">
+   <h3>En tête de liste, l'avance sur la popularité est moins nette</h3>
+   <p class="small mute">133 utilisateurs de test. L'AUC compare les films aimés à 100 films non notés tirés au hasard ; les trois autres mesures classent tous les films candidats. Entre crochets : intervalle de confiance à 95 % de l'écart, apparié par utilisateur.</p>
+   <div class="scroll"><table class="stack">
+    <thead><tr><th>Mesure</th><th class="n">Popularité</th><th class="n">Transparent</th><th class="n">Écart à la popularité</th><th class="n">Boîte noire</th><th class="n">Écart à la popularité</th></tr></thead>
+    <tbody>
+     <tr><td>AUC, moyenne par utilisateur</td><td class="n">0,815</td><td class="n">0,896</td><td class="n">+0,081 [0,068 ; 0,095]</td><td class="n">0,886</td><td class="n">+0,071 [0,056 ; 0,086]</td></tr>
+     <tr><td>Hit@10</td><td class="n">0,256</td><td class="n">0,323</td><td class="n">+0,068 [0,000 ; 0,135]</td><td class="n">0,346</td><td class="n">+0,090 [−0,015 ; 0,195]</td></tr>
+     <tr><td>NDCG@10</td><td class="n">0,052</td><td class="n">0,060</td><td class="n">+0,008 [−0,014 ; 0,026]</td><td class="n">0,083</td><td class="n">+0,032 [0,000 ; 0,064]</td></tr>
+     <tr><td>MRR</td><td class="n">0,108</td><td class="n">0,134</td><td class="n">+0,026 [−0,006 ; 0,058]</td><td class="n">0,189</td><td class="n">+0,081 [0,021 ; 0,145]</td></tr>
+    </tbody>
+   </table></div>
+   <p style="margin-top:10px">Le film aimé entre dans le top 10 pour 43 utilisateurs sur 133 avec le modèle transparent, contre 34 avec la simple popularité. <b>Pour le modèle transparent, aucun de ces trois écarts n'est établi</b> : les intervalles touchent ou contiennent zéro. Pour la boîte noire, l'avance est nette sur le MRR, à la limite sur le NDCG@10, et non établie sur le Hit@10.</p>
   </div>
  </div>
 </section>
@@ -267,7 +281,7 @@ footer{font-size:14px}
     <p><b>Chemins exacts</b> (vraie contribution, modèle transparent seulement), <b>occlusion</b> (on retire 30 arêtes une à une, ~29 appels au modèle) et <b>contrefactuel glouton</b> (« sans ces relations, le film ne serait plus recommandé », jusqu'à 300 appels).</p>
    </div>
   </div>
-  <p class="small" style="margin-top:14px">Chaque explication est aussi une <b>requête Cypher</b>, et chaque test « que se passe-t-il sans ces arêtes ? » est une <b>transaction annulée</b> dans Neo4j : on supprime, on recalcule, on annule. La base n'est jamais modifiée.</p>
+  <p class="small" style="margin-top:14px">Les explications s'écrivent aussi en <b>requêtes Cypher</b>. Les 399 prédictions de chaque modèle sont évaluées <b>en mémoire</b>, sur l'export du graphe, car c'est bien plus rapide. Le test « que se passe-t-il sans ces arêtes ? » existe aussi dans Neo4j sous forme de <b>transaction annulée</b> : on supprime, on recalcule, on annule. La règle finale y a été rejouée sur <b>20 prédictions du modèle transparent</b>, avec 20 choix identiques ; elle ne l'a pas été pour la boîte noire.</p>
  </div>
 </section>
 
@@ -324,10 +338,20 @@ footer{font-size:14px}
      <li><p><b>Transparent : 3 chemins suffisent mais ne sont pas nécessaires.</b> Gardés seuls, ils restaurent 0,98 de l'effet ; retirés, ils n'en font perdre que 0,18. Le film ne sort du top 10 que dans 15 % des cas.</p></li>
      <li><p><b>Boîte noire : les « meilleurs » chemins ne font pas mieux que le hasard.</b> 0,03 de nécessité dans les deux cas, intervalles de confiance qui se recouvrent.</p></li>
      <li><p><b>Les voisins seuls ne suffisent jamais</b> : des arêtes isolées ne forment aucun chemin complet (suffisance 0 pour le transparent).</p></li>
-     <li><p><b>Les faisceaux font les deux.</b> Sans 3 faisceaux, le film quitte le top 10 dans <b>99 %</b> (transparent) et <b>97 %</b> (boîte noire) des cas. Prix : 312 et 163 arêtes derrière 3 phrases.</p></li>
+     <li><p><b>Les faisceaux suffisent ; leur nécessité vient surtout de leur taille.</b> Sans 3 faisceaux, le film quitte le top 10 dans 99 % (transparent) et 97 % (boîte noire) des cas. Mais des chemins au hasard comptant autant d'arêtes (312 et 163) y arrivent aussi dans 91 % et 88 % des cas. La différence est ailleurs : gardés seuls, les faisceaux maintiennent le film dans <b>89 %</b> et <b>70 %</b> des cas, le hasard dans <b>12 %</b> et <b>15 %</b>.</p></li>
      <li><p><b>Un méta-chemin est fidèle parce qu'il dit presque tout</b> : 0,98 de nécessité, mais 96 % du poids et 1 613 arêtes. C'est un résumé, pas une sélection.</p></li>
     </ol>
    </div>
+  </div>
+
+  <div style="margin-top:28px">
+   <h3>Trois faisceaux contre le hasard</h3>
+   <p class="small mute">Part des 399 prédictions de chaque modèle, avec l'intervalle de confiance à 95 % (cinq tirages au hasard par prédiction). « Même taille » : des chemins tirés au hasard jusqu'à compter exactement autant d'arêtes que les trois faisceaux.</p>
+   <div class="scroll"><table class="stack">
+    <thead><tr><th>Explication</th><th class="n">Arêtes</th><th class="n">Bascule (retirée)</th><th class="n">Maintien (gardée seule)</th><th class="n">Les deux</th><th class="n">Bascule stricte</th></tr></thead>
+    <tbody id="ctrlTab"></tbody>
+   </table></div>
+   <p style="margin-top:10px"><b>Pour la boîte noire, les faisceaux ne désignent pas ce qui est nécessaire</b> : à taille égale, le hasard emporte même une plus grande part de l'effet (0,39 contre 0,28). Et en <b>retrait strict</b>, où l'on n'enlève que les arêtes propres aux chemins cités, trois faisceaux ne font basculer que 3 % de ses recommandations, comme le hasard. Leur apport est un sous-graphe qui suffit à maintenir la recommandation et se lit en trois phrases.</p>
   </div>
 
   <div class="grid3" style="margin-top:22px">
@@ -413,6 +437,7 @@ footer{font-size:14px}
     <p class="small mute">Le film sort du top 10 sans l'explication et y reste avec elle seule, en au plus 7 unités.</p>
     <div class="legend"><span style="--c:var(--em)">transparent</span><span style="--c:var(--ink)">boîte noire</span></div>
     <div class="rows" id="ruleRows"></div>
+    <p class="say"><b>Les 100 % de l'hybride sont attendus par construction.</b> La règle s'arrête sur le critère qui sert ensuite à la noter, et l'échelle finit par des méta-chemins, qui réussissent presque toujours : 98,2 % (transparent) et 100 % (boîte noire) pour un seul, 100 % pour deux dans le cas transparent. L'oracle, qui connaît toutes les réponses, est à 100 % lui aussi. Ce que la règle apporte se lit dans la taille et le coût.</p>
    </div>
    <div>
     <h3>Taille et coût</h3>
@@ -420,7 +445,7 @@ footer{font-size:14px}
      <thead><tr><th>Règle</th><th class="n">Unités</th><th class="n">Arêtes</th><th class="n">Appels</th></tr></thead>
      <tbody id="ruleTab"></tbody>
     </table></div>
-    <p class="small mute" style="margin-top:8px">Valeurs « transparent / boîte noire », moyennes par prédiction. L'hybride donne des explications 3,8 à 4,4 fois plus petites qu'un méta-chemin.</p>
+    <p class="small mute" style="margin-top:8px">Valeurs « transparent / boîte noire », moyennes par prédiction. L'hybride montre environ 4 fois moins d'arêtes qu'un méta-chemin fixe, qui ne demande, lui, aucun appel. L'oracle retient l'explication réussie qui compte le moins d'unités, pas le moins d'arêtes.</p>
    </div>
   </div>
 
@@ -428,11 +453,12 @@ footer{font-size:14px}
    <div>
     <h3>Le niveau choisi suit la redondance</h3>
     <p>Pour le modèle transparent : sous 30 chemins effectifs, la règle retient <b>toujours des chemins</b> ; entre 30 et 100, encore 36 % du temps ; au-delà, presque toujours des <b>faisceaux</b>, et un méta-chemin dans 32 % des cas au-dessus de 1 000.</p>
-    <p>Sur les 57 graphes synthétiques, <b>sans aucun nouveau réglage</b>, l'hybride réussit dans <b>100 %</b> (transparent) et <b>98,7 %</b> (boîte noire) des cas. Les échecs restants : aucune explication de l'échelle ne marchait.</p>
+    <p>Avec la <b>bascule stricte</b> (on ne retire que les arêtes propres aux chemins cités), l'hybride réussit encore dans 100 % des cas pour le transparent, mais avec 1 367 arêtes au lieu de 364 ; pour la boîte noire, elle tombe à <b>88,5 %</b>, avec 978 arêtes au lieu de 240.</p>
+    <p>Sur les 57 graphes synthétiques, <b>sans aucun nouveau réglage</b>, l'hybride réussit dans <b>100 %</b> (transparent) et <b>98,7 %</b> (boîte noire) des cas, comme l'oracle ; un méta-chemin fixe, dans 99,3 % et 96,1 %. Pour la boîte noire, l'oracle échoue sur 138 prédictions, où aucune explication de l'échelle ne marche. L'hybride en manque <b>2 de plus</b> : seuls des chemins isolés, qu'elle n'essaie pas quand la prédiction est redondante, y réussissaient.</p>
    </div>
    <div class="box">
-    <h3>Exécutée pour de vrai dans Neo4j</h3>
-    <p>Sur 20 prédictions couvrant toute la gamme de redondance : <b>100 % de réussite</b>, la <b>même explication</b> que le calcul en Python dans 100 % des cas, <b>1,6 s</b> en médiane. Phrases produites :</p>
+    <h3>Rejouée dans Neo4j sur 20 prédictions</h3>
+    <p>Modèle transparent seulement, sur 20 prédictions couvrant toute la gamme de redondance : <b>100 % de réussite</b>, la <b>même explication</b> que le calcul en Python dans 100 % des cas, <b>1,6 s</b> en médiane. Phrases produites :</p>
     <p class="say"><b>N<sub>eff</sub> = 1</b> · <i>Starbuck</i> : « vous avez aimé <i>Delivery Man</i>, du même réalisateur (Ken Scott) ».</p>
     <p class="say"><b>N<sub>eff</sub> = 213</b> · <i>The Silence of the Lambs</i> : « vous avez aimé <i>The Shawshank Redemption</i>, que 145 chemins relient à ce film ».</p>
     <p class="say" style="margin-bottom:0"><b>N<sub>eff</sub> = 2 269</b> · <i>The Shawshank Redemption</i> : cinq films aimés (<i>The Fugitive</i>, <i>Forrest Gump</i>, <i>The Silence of the Lambs</i>, <i>Pulp Fiction</i>, <i>The Usual Suspects</i>), chacun relié par 88 à 155 chemins.</p>
@@ -455,13 +481,14 @@ footer{font-size:14px}
    <h2>Le résultat final</h2>
    <p class="quote">On peut expliquer une prédiction par le graphe, à condition de ne pas fixer la taille de l'explication à l'avance.</p>
    <p>La structure dit <b>où chercher</b> : si peu de chemins comptent (N<sub>eff</sub> faible), quelques chemins suffisent ; sinon, il faut parler en <b>faisceaux</b> (« vous avez aimé X, que 145 chemins relient à ce film »). Le modèle dit <b>quand s'arrêter</b>.</p>
-   <p>La règle hybride donne une explication <b>nécessaire, suffisante et lisible</b> (≤ 7 unités, 1,7 à 2,5 en moyenne) pour <b>100 %</b> des prédictions de test de MovieLens, et au moins <b>98,7 %</b> sur les graphes synthétiques.</p>
+   <p>L'apport de la règle hybride est la <b>taille</b> et le <b>coût</b> : <b>364 et 240 arêtes</b> en moyenne, contre 1 613 et 1 014 pour un méta-chemin fixe, et <b>5 à 6 appels</b> au modèle, contre 13 à 16 pour la règle guidée par le modèle.</p>
+   <p>Elle réussit pour toutes les prédictions de test de MovieLens, mais c'est attendu par construction : elle s'arrête sur le critère qui la note. L'oracle fait 100 %, un méta-chemin fixe 98,2 % et 100 %.</p>
   </div>
   <div class="grid2">
    <div class="box"><h3>« 3 chemins »</h3><p>14,3 % de réussite (transparent)<br>0 % (boîte noire)</p></div>
    <div class="box"><h3>« 3 faisceaux »</h3><p>88,2 % (transparent)<br>68,7 % (boîte noire)</p></div>
-   <div class="box"><h3>« 1 méta-chemin »</h3><p>98–100 %, mais 1 000 à 1 600 arêtes : ne sélectionne rien</p></div>
-   <div class="box" style="border-color:var(--em);border-width:2px"><h3>Règle hybride</h3><p>100 % et 100 %<br>240 à 364 arêtes, 5–6 appels</p></div>
+   <div class="box"><h3>« 1 méta-chemin »</h3><p>98,2 % et 100 %, sans aucun appel<br>1 613 et 1 014 arêtes : ne sélectionne rien</p></div>
+   <div class="box" style="border-color:var(--em);border-width:2px"><h3>Règle hybride</h3><p>364 et 240 arêtes, 5 à 6 appels<br>100 % et 100 %, comme l'oracle</p></div>
   </div>
  </div>
 </section>
@@ -472,9 +499,12 @@ footer{font-size:14px}
    <h2>Les limites, honnêtement</h2>
    <ul style="padding-left:20px;margin:0">
     <li><p><b>Un seul graphe réel</b>, petit (671 utilisateurs), un seul domaine.</p></li>
+    <li><p><b>Peu de films différents</b> : les 399 prédictions expliquées ne portent que sur 88 films (transparent) et 52 (boîte noire), et les cinq plus fréquents en couvrent 47 % dans les deux cas.</p></li>
+    <li><p><b>Une avance modeste sur la popularité</b> en tête de liste : elle n'est pas établie pour le modèle transparent.</p></li>
     <li><p><b>Deux familles de modèles seulement</b> : pas de GNN, pas d'explicateur appris (GNNExplainer, PGExplainer, PaGE-Link). Les conclusions sur « la boîte noire » valent pour FastRP.</p></li>
     <li><p><b>Chemins de longueur 3</b> uniquement, alors que la boîte noire lit des marches plus longues.</p></li>
     <li><p><b>Pas de réentraînement</b> après intervention : on explique une prédiction, pas l'apprentissage.</p></li>
+    <li><p><b>La réussite de la règle ne prouve rien à elle seule</b> : elle s'arrête sur le critère qui la note, et le dernier recours de l'échelle réussit presque toujours. Seuls la taille et le nombre d'appels la départagent des autres.</p></li>
     <li><p><b>Compréhensibilité non mesurée</b> : « ≤ 7 unités » est un substitut ; seule une étude avec de vrais lecteurs trancherait.</p></li>
     <li><p><b>On explique le modèle, pas l'utilisateur</b> : seules 5 à 9 % des recommandations expliquées ont vraiment été aimées ensuite.</p></li>
    </ul>
@@ -489,7 +519,10 @@ footer{font-size:14px}
     <dt>Nécessité</dt><dd>ce qu'on perd en retirant l'explication.</dd>
     <dt>Suffisance</dt><dd>ce qu'on garde avec l'explication seule.</dd>
     <dt>Hub</dt><dd>nœud très connecté (film très populaire, utilisateur très actif).</dd>
-    <dt>AUC</dt><dd>probabilité qu'un film aimé soit mieux classé qu'un film non aimé.</dd>
+    <dt>AUC</dt><dd>probabilité qu'un film aimé soit mieux classé qu'un film non noté tiré au hasard.</dd>
+    <dt>Hit@10</dt><dd>part des utilisateurs dont au moins un film aimé ensuite est dans le top 10.</dd>
+    <dt>NDCG@10</dt><dd>qualité du top 10, qui compte plus les films aimés placés haut.</dd>
+    <dt>MRR</dt><dd>moyenne de 1 / rang du premier film aimé.</dd>
    </dl>
   </div>
  </div>
@@ -630,6 +663,11 @@ const cap=1.2,w=v=>Math.max(0,Math.min(v,cap))/cap*100;
 $('#nsRows').innerHTML=ns.map(([l,t,b])=>`<div class="grp" style="color:var(--ink);font-size:15px">${l}</div>`+
  [['nécessité',0],['suffisance',1]].map(([m,i])=>`<span class="lab small">${m}</span><div style="display:grid;gap:3px"><div class="bar" style="height:12px"><i style="width:${w(t[i])}%"></i></div><div class="bar" style="height:12px"><i class="bk" style="width:${w(b[i])}%"></i></div></div><span class="num small">${fr(t[i])}<br><span style="font-weight:500">${fr(b[i])}</span></span>`).join('')).join('');
 
+/* ---------- Bundles against chance ---------- */
+const ctrl=[['Modèle transparent'],['3 faisceaux choisis','312','99 % [97 ; 100]','89 % [84 ; 93]','88 % [83 ; 93]','26 % [20 ; 33]',1],['3 faisceaux au hasard','148','57 % [53 ; 62]','46 % [41 ; 51]','37 % [32 ; 42]','7 % [4 ; 10]'],['Chemins au hasard, même taille','312','91 % [88 ; 93]','12 % [8 ; 16]','12 % [8 ; 16]','10 % [7 ; 14]'],
+ ['Boîte noire FastRP'],['3 faisceaux choisis','163','97 % [94 ; 99]','70 % [64 ; 75]','69 % [63 ; 74]','3 % [1 ; 5]',1],['3 faisceaux au hasard','99','69 % [65 ; 73]','32 % [28 ; 37]','30 % [25 ; 34]','2 % [0 ; 3]'],['Chemins au hasard, même taille','163','88 % [85 ; 91]','15 % [11 ; 20]','15 % [10 ; 20]','3 % [1 ; 6]']];
+$('#ctrlTab').innerHTML=ctrl.map(r=>r.length==1?`<tr><th colspan="6">${r[0]}</th></tr>`:`<tr class="${r[6]?'win':''}"><td>${r[0]}</td>${r.slice(1,6).map(c=>`<td class="n">${c}</td>`).join('')}</tr>`).join('');
+
 /* ---------- Redundancy law chart ---------- */
 const law={mlT:[[15,.94],[55,.21],[175,.08],[550,.04],[1800,.03]],mlB:[[15,.12],[55,.03],[175,.03],[550,.01],[1800,0.004]],
  syT:[[11,.38],[23,.27],[70,.15],[319,.09],[1511,.05]],syB:[[11,.32],[23,.14],[70,.03],[319,.01],[1511,.01]]};
@@ -671,7 +709,7 @@ $('#struct').innerHTML=st.map(s=>`<div class="box"><svg class="dia" viewBox="0 0
 
 /* ---------- Rules ---------- */
 const rules=[['3 chemins',14.3,0,'3,0 / 3,0','8 / 8','0'],['7 chemins',15.8,.5,'7,0 / 7,0','18 / 18','0'],['3 voisins',0,0,'3,0 / 3,0','3 / 3','0'],['3 faisceaux',88.2,68.7,'3,0 / 3,0','312 / 163','0'],['1 méta-chemin',98.2,100,'1,0 / 1,0','1 613 / 1 014','0'],
- ['Guidée par la structure',99.2,100,'1,7 / 1,4','1 590 / 1 013','0'],['Hybride',100,100,'1,7 / 2,5','364 / 240','5 / 6',1],['Guidée par le modèle',100,100,'1,8 / 2,5','362 / 239','13 / 16']];
+ ['Guidée par la structure',99.2,100,'1,7 / 1,4','1 590 / 1 013','0'],['Hybride',100,100,'1,7 / 2,5','364 / 240','5 / 6',1],['Guidée par le modèle',100,100,'1,8 / 2,5','362 / 239','13 / 16'],['Oracle',100,100,'1,0 / 1,0','1 034 / 753','—']];
 $('#ruleRows').innerHTML=rules.map(([l,t,b,,,,h])=>`<span class="lab" style="${h?'font-weight:800':''}">${l}</span><div style="display:grid;gap:3px"><div class="bar" style="height:12px"><i style="width:${t}%"></i></div><div class="bar" style="height:12px"><i class="bk" style="width:${b}%"></i></div></div><span class="num small">${fr(t,1)} %<br><span style="font-weight:500">${fr(b,1)} %</span></span>`).join('');
 $('#ruleTab').innerHTML=rules.map(([l,,,u,a,c,h])=>`<tr class="${h?'win':''}"><td>${l}</td><td class="n">${u}</td><td class="n">${a}</td><td class="n">${c}</td></tr>`).join('');
 document.querySelectorAll('.stack').forEach(t=>{const hd=[...t.rows[0].cells].map(c=>c.textContent);[...t.tBodies[0].rows].forEach(r=>[...r.cells].forEach((c,i)=>c.dataset.l=hd[i]))});
@@ -680,9 +718,9 @@ document.querySelectorAll('.stack').forEach(t=>{const hd=[...t.rows[0].cells].ma
 const cons=[
  {t:'La redondance décide de tout',d:'Plus N<sub>eff</sub> est grand, moins quelques chemins expliquent la prédiction.',ev:['MovieLens : 0,94 → 0,03','Synthétique : loi en N<sub>eff</sub><sup>−0,40</sup>','MovieLens au quart : 0,18 → 0,53']},
  {t:'Pour la boîte noire, structure ≈ hasard',d:'Classer les chemins par un poids anti-hubs ne fait pas mieux qu\'un tirage aléatoire.',ev:['MovieLens : 0,03 vs 0,03','Fidélité robuste : indiscernables','Synthétique : hasard ≥ top-3 dans 17/19 configs','5 graines : 0,02–0,03 vs 0,01–0,03']},
- {t:'Changer d\'unité plutôt que de taille',d:'Un faisceau bat vingt chemins ; les faisceaux font basculer la décision presque toujours.',ev:['MovieLens : bascule 99 % / 97 %','5 graines : 94 à 99 %','Synthétique : faisceaux retenus 89–90 %']},
+ {t:'Changer d\'unité plutôt que de taille',d:'Trois faisceaux gardés seuls maintiennent la décision bien plus souvent que des chemins au hasard de même taille. Leur bascule, elle, tient surtout à leur nombre d\'arêtes.',ev:['Maintien : 89 % / 70 %','Hasard, même taille : 12 % / 15 %','MovieLens : bascule 99 % / 97 %','5 graines : 94 à 99 %','Synthétique : faisceaux retenus 89–90 %']},
  {t:'La suffisance seule ment',d:'Un score « suffisant » peut venir d\'un graphe artificiellement vidé, ou d\'un faux lien.',ev:['Fidélité robuste : 0,05 vs 0,075','Bruit : 61 % à 95 % d\'explications contaminées']},
- {t:'La structure dit où chercher, le modèle quand s\'arrêter',d:'Sans le modèle, la règle se réfugie dans le résumé ; avec lui, elle trouve des explications 4 fois plus petites.',ev:['MovieLens : 100 % / 100 %','Synthétique : 100 % / 98,7 %','Neo4j : 20/20, même choix']},
+ {t:'La structure dit où chercher, le modèle quand s\'arrêter',d:'Sans le modèle, la règle se réfugie dans le résumé ; avec lui, elle trouve des explications 4 fois plus petites.',ev:['Hybride : 364 / 240 arêtes','1 méta-chemin : 1 613 / 1 014','Appels : 5 / 6 contre 13 / 16','Neo4j (transparent) : 20/20, même choix']},
  {t:'Les conclusions ne dépendent pas du tirage',d:'Réappris avec 5 graines, les modèles changent un peu (la boîte noire recommande d\'autres films) mais les constats restent.',ev:['AUC transparent 0,865–0,867','AUC boîte noire 0,841–0,853','Recos communes : 93 %+ / 22–44 %']}];
 $('#cons').innerHTML=cons.map((c,i)=>`<div class="box"><h3><span style="color:var(--em);font-size:28px">✓</span>${c.t}</h3><p>${c.d}</p><div class="ev">${c.ev.map(e=>`<span>${e}</span>`).join('')}</div></div>`).join('');
 

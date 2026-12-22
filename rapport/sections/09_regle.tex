@@ -53,7 +53,7 @@ utilisateurs de validation et les résultats mesurés sur les utilisateurs de te
 explication de l'échelle ayant déjà été évaluée par intervention à la section~\ref{sec:movielens},
 appliquer une règle revient à parcourir ces mesures dans l'ordre de l'échelle ; le nombre d'appels
 au modèle rapporté est celui que demande ce parcours. La section~\ref{sec:regle-neo4j} exécute
-réellement la règle, pas à pas, dans Neo4j.
+réellement la règle, pas à pas, dans Neo4j, sur \RegleNeoNb{} prédictions du modèle transparent.
 
 \begin{lstlisting}[language={},caption={La règle hybride.},label={lst:regle}]
 entrée : prédiction (u, m), prédicteur f, seuil n_min
@@ -88,6 +88,15 @@ et \RegleReussiteTroisFaisceauxDecisionFastrp{} des cas. Un méta-chemin réussi
 (\RegleReussiteUnMetaDecisionTransparent{} et \RegleReussiteUnMetaDecisionFastrp{}), mais avec
 \RegleAretesUnMetaDecisionTransparent{} et \RegleAretesUnMetaDecisionFastrp{} arêtes : il ne
 sélectionne rien.
+
+\paragraph{Une réussite de 100~\% est attendue par construction.} Les règles qui interrogent le modèle
+s'arrêtent sur le critère même qui sert à les noter : elles ne peuvent échouer que si aucune explication
+qu'elles essaient ne réussit. Or l'échelle finit par des méta-chemins, qui réussissent presque toujours : un
+seul réussit dans \RegleReussiteUnMetaDecisionTransparent{} (transparent) et
+\RegleReussiteUnMetaDecisionFastrp{} (boîte noire) des cas, sans aucun appel au modèle, et deux dans
+\ReussiteDeuxMetaTransparent{} des cas pour le modèle transparent. L'oracle est lui aussi à
+\RegleReussiteOracleDecisionTransparent{}. Le taux de réussite ne départage donc pas ces règles ; ce qu'il
+faut comparer, c'est la taille des explications et le nombre d'appels.
 
 \paragraph{La règle guidée par le modèle trouve des explications bien plus petites.} Elle réussit
 dans \RegleReussiteAdaptModeleDecisionTransparent{} des cas pour les trois prédicteurs, avec
@@ -201,10 +210,25 @@ la règle hybride réussit encore dans \RegleReussiteAdaptHybridePartsHautTransp
 une décision de conception : expliquer \emph{la décision} et rendre compte \emph{du score} sont
 deux objectifs différents, et aucun n'est systématiquement le plus exigeant.
 
+\subsection{Avec la bascule stricte}
+
+Le critère décisionnel retire toutes les arêtes de l'explication, y compris les arêtes $u - m_1$ et $x - m$
+partagées avec d'autres chemins. Si l'on exige que la décision bascule en ne retirant que les arêtes médianes,
+propres aux chemins cités (seuils de redondance inchangés), la règle hybride réussit encore dans
+\RegleStricteReussiteAdaptHybrideTransparent{} des cas pour le modèle transparent, mais avec
+\RegleStricteAretesAdaptHybrideTransparent{} arêtes au lieu de \RegleAretesAdaptHybrideDecisionTransparent{} ;
+pour la boîte noire, elle tombe à \RegleStricteReussiteAdaptHybrideFastrp{}, avec
+\RegleStricteAretesAdaptHybrideFastrp{} arêtes au lieu de \RegleAretesAdaptHybrideDecisionFastrp{}, et retient
+un méta-chemin dans \RegleStrictePartMetaAdaptHybrideFastrp{} des cas. L'oracle ne fait pas mieux
+(\RegleStricteReussiteOracleFastrp{}). La compacité des explications de la règle repose donc en grande partie
+sur les arêtes partagées, surtout pour la boîte noire.
+
 \subsection{La règle vérifiée dans Neo4j}
 \label{sec:regle-neo4j}
 
-Pour le modèle transparent, les vérifications de la règle sont faites dans la base. $\Neff$ vient
+Les résultats qui précèdent viennent de mesures faites en mémoire, sur l'export du graphe. Pour
+\RegleNeoNb{} prédictions du modèle transparent, nous avons aussi fait exécuter les vérifications de la
+règle par la base ; la boîte noire n'a pas été vérifiée de cette façon. $\Neff$ vient
 de la requête \texttt{redondance} ; chaque explication candidate est vérifiée par deux
 transactions annulées, qui retirent des relations puis relancent la requête de recommandation --
 c'est donc Neo4j qui évalue le modèle sur le graphe modifié ; le contenu des phrases (films,

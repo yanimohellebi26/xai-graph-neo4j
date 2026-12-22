@@ -38,3 +38,34 @@ jobs:
           python tools/build_notebook.py probe
           python tools/build_notebook.py main
           git diff --exit-code -- notebooks/
+
+  rapport:
+    name: Compilation du rapport (LaTeX)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: TeX Live
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends texlive-latex-base texlive-latex-recommended \
+            texlive-latex-extra texlive-lang-french texlive-fonts-recommended lmodern cm-super
+
+      - name: Compiler
+        working-directory: rapport
+        run: |
+          pdflatex -interaction=nonstopmode -halt-on-error rapport.tex > /dev/null || { tail -40 rapport.log; exit 1; }
+          bibtex rapport
+          pdflatex -interaction=nonstopmode -halt-on-error rapport.tex > /dev/null
+          pdflatex -interaction=nonstopmode -halt-on-error rapport.tex > /dev/null
+          grep -E "Output written|Overfull .hbox" rapport.log
+
+      - name: Aucune référence ni citation manquante
+        working-directory: rapport
+        run: |
+          if grep -E "(Reference|Citation) .* undefined" rapport.log; then exit 1; fi
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: rapport
+          path: rapport/rapport.pdf

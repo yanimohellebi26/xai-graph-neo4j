@@ -218,6 +218,46 @@ def seed_study(ds: Dataset, seeds=(0, 1, 2, 3, 4), n_jobs: int | None = None,
     return res
 
 
+def bundle_control_study(ds: Dataset, models: dict | None = None, names=("chemins", "fastrp"), ks=(1, 3),
+                         n_draws: int = 5, n_jobs: int | None = None, max_users: int | None = None,
+                         verbose: bool = True) -> pd.DataFrame:
+    """Témoins des faisceaux (voir `controls`) : faisceaux au hasard, chemins au hasard de même taille.
+
+    Reprend les prédictions déjà expliquées à l'étape 6 quand leur liste est enregistrée. Écrit
+    results/temoins/faisceaux_<modèle>_test.parquet, une ligne par tirage évalué."""
+    from .controls import bundle_controls, summarize_controls
+
+    models = models or load_models()
+    t0 = time.perf_counter()
+    files = {name: RESULTS_DIR / "movielens" / f"instances_{name}_test.csv" for name in names}
+    pairs = {name: pd.read_csv(f, usecols=["user", "movie"]) for name, f in files.items() if f.exists()}
+    rows = bundle_controls(ds, models, names, "test", ks, n_draws, n_jobs=n_jobs, max_users=max_users, pairs=pairs)
+    for name, g in rows.groupby("model"):
+        g.to_parquet(_out("temoins") / f"faisceaux_{name}_test.parquet", index=False)
+    if verbose:
+        n = rows[["model", "user", "movie"]].drop_duplicates().groupby("model").size().to_dict()
+        print(f"[temoins] prédictions : {n}, {len(rows)} explications en {time.perf_counter() - t0:.0f} s")
+        cols = ["model", "k", "explainer", "n_edges", "aretes_egales", "nec_share", "flip_plus", "kept_only", "flip_strict"]
+        print(summarize_controls(rows)[cols].round(3).to_string(index=False))
+    return rows
+
+
+def ranking_study(ds: Dataset, models: dict | None = None, verbose: bool = True) -> pd.DataFrame:
+    """Qualité par utilisateur de test des modèles expliqués et de la popularité.
+
+    Écrit results/predicteurs/qualite_par_utilisateur.csv, d'où viennent les écarts appariés."""
+    from .evaluation import HEAD_METRICS, paired_gaps
+
+    models = models or load_models()
+    frames = [evaluate(pred, ds, "test")[1].assign(predicteur=name)
+              for name, pred in (("popularite", PopularityPredictor()), *models.items())]
+    table = pd.concat(frames, ignore_index=True)[["predicteur", "user", "n_pos", "n_cand", *HEAD_METRICS]]
+    table.to_csv(_out("predicteurs") / "qualite_par_utilisateur.csv", index=False, float_format="%.6g")
+    if verbose:
+        print(paired_gaps(table).round(4).to_string(index=False))
+    return table
+
+
 def _uses_content(config_json: str) -> bool:
     tw = json.loads(config_json).get("type_weights")
     return tw is None or any(w > 0 for w in tw[1:])

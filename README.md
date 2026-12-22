@@ -16,8 +16,9 @@ du projet (démarche, modèles, explications, résultats), consultable sans rien
 > transparent model three paths explain almost everything below 30 effective paths and almost
 > nothing above; for the black box, ranking paths with a hub-penalising weight does **no better than
 > random**; and a **hybrid rule** (graph structure picks the aggregation level, the model checks it)
-> yields a necessary, sufficient and readable explanation for every MovieLens test prediction under
-> the decision criterion. Stack: Neo4j 5.26 + Graph Data Science, Cypher, Python (NumPy, SciPy,
+> gives explanations about four times smaller than a single fixed meta-path (364 and 240 edges against
+> 1,613 and 1,014) for 5 to 6 model calls. It succeeds on every MovieLens test prediction, which is
+> expected by construction: it stops on the very criterion used to grade it. Stack: Neo4j 5.26 + Graph Data Science, Cypher, Python (NumPy, SciPy,
 > pandas, scikit-learn), pytest, Docker, Google Colab. Full report (in French):
 > [rapport/rapport.pdf](rapport/rapport.pdf).
 
@@ -58,7 +59,7 @@ suffisent : leur nécessité vaut 0,996. Pour « American Beauty » recommandé 
 | 5. Qualité | nécessité, suffisance, fidélité robuste, stabilité, lisibilité, coût | `src/xaigraph/metrics.py` |
 | 6. Expérimentation | protocole sur MovieLens | `src/xaigraph/experiments.py`, `scripts/03_explications.py` |
 | 7. Structure | graphes synthétiques, MovieLens sous-échantillonné ou bruité | `src/xaigraph/synthetic.py`, `src/xaigraph/structure.py`, `scripts/04_structure.py` |
-| 8. Règle | choix adaptatif du niveau d'agrégation de l'explication ; pour le modèle transparent, chaque explication candidate est vérifiée dans Neo4j par transactions annulées | `src/xaigraph/adaptive.py`, `src/xaigraph/cypher_xai.py`, `scripts/08_regle_neo4j.py` |
+| 8. Règle | choix adaptatif du niveau d'agrégation de l'explication ; les 399 prédictions de chaque modèle sont évaluées en mémoire sur l'export du graphe ; la règle a été rejouée dans Neo4j, par transactions annulées, sur 20 prédictions du modèle transparent (20 choix identiques), jamais pour la boîte noire | `src/xaigraph/adaptive.py`, `src/xaigraph/cypher_xai.py`, `scripts/08_regle_neo4j.py` |
 
 ![Schéma du Property Graph : User, Movie, Genre, Person, Protocol et la relation dérivée LIKES](results/figures/schema_property_graph.png)
 
@@ -70,18 +71,68 @@ suffisent : leur nécessité vaut 0,996. Pour « American Beauty » recommandé 
 - Pour la boîte noire, **aucun avantage** du classement des chemins par un poids pénalisant les hubs
   **sur un tirage au hasard** n'est mesuré : pour les deux modèles étudiés, l'heuristique
   structurelle n'est fidèle qu'à celui qui calcule comme elle.
+- **Faisceaux contre hasard, à nombre d'arêtes égal** (tableau ci-dessous) : leur nécessité tient surtout
+  à leur taille. Des chemins tirés au hasard font presque aussi souvent sortir le film du top 10, et pour
+  la boîte noire ils emportent même une plus grande part de l'effet (0,39 contre 0,28). Ce que les
+  faisceaux apportent, c'est la suffisance : gardés seuls, ils maintiennent la recommandation bien plus
+  souvent. En **retrait strict** (seules les arêtes propres aux chemins cités sont retirées), trois
+  faisceaux ne font plus basculer que 26 % (transparent) et 3 % (boîte noire) des recommandations.
 - La suffisance mesurée classiquement est en partie un artefact (décalage de distribution) ; des
   relations aléatoires ajoutées au graphe se glissent dans les explications sans que les mesures de
   fidélité le signalent.
-- Une **règle hybride** (la structure choisit le niveau d'agrégation, le modèle vérifie) donne une
-  explication nécessaire, suffisante et lisible pour toutes les prédictions de test de MovieLens
-  (critère décisionnel), et pour 98,7 % au moins de celles des graphes synthétiques.
+- Une **règle hybride** (la structure choisit le niveau d'agrégation, le modèle vérifie) donne des
+  explications bien plus petites qu'un méta-chemin fixe : 364 et 240 arêtes en moyenne (transparent,
+  boîte noire) contre 1 613 et 1 014. Elle demande 5 à 6 appels au modèle, contre 13 à 16 pour la règle
+  entièrement guidée par le modèle. Sa réussite de 100 % sur MovieLens (critère décisionnel) est
+  **attendue par construction** : elle s'arrête sur le critère qui sert à la noter, et l'échelle finit
+  par des méta-chemins qui réussissent presque toujours. L'oracle est à 100 %, un méta-chemin fixe à
+  98,2 % et 100 %. Sur les graphes synthétiques, elle réussit dans 100 % et 98,7 % des cas et manque,
+  pour la boîte noire, 2 prédictions de plus que l'oracle (140 contre 138).
 - Ces constats se retrouvent quand on réapprend les prédicteurs avec cinq graines différentes.
 
 ![Nécessité et suffisance des explications selon la redondance N_eff, pour les trois prédicteurs](results/figures/redondance_movielens.png)
 
 *Nécessité (en haut) et suffisance (en bas) des explications sur les utilisateurs de test de
 MovieLens, selon le nombre effectif de chemins `N_eff` entre l'utilisateur et le film.*
+
+### Qualité des prédicteurs
+
+| Mesure | Popularité | Transparent | Écart à la popularité | Boîte noire | Écart à la popularité |
+|---|--:|--:|--:|--:|--:|
+| AUC, moyenne par utilisateur | 0,815 | 0,896 | +0,081 [0,068 ; 0,095] | 0,886 | +0,071 [0,056 ; 0,086] |
+| Hit@10 | 0,256 | 0,323 | +0,068 [0,000 ; 0,135] | 0,346 | +0,090 [−0,015 ; 0,195] |
+| NDCG@10 | 0,052 | 0,060 | +0,008 [−0,014 ; 0,026] | 0,083 | +0,032 [0,000 ; 0,064] |
+| MRR | 0,108 | 0,134 | +0,026 [−0,006 ; 0,058] | 0,189 | +0,081 [0,021 ; 0,145] |
+
+133 utilisateurs de test ; entre crochets, l'intervalle de confiance à 95 % de l'écart, apparié par
+utilisateur. L'AUC oppose les films aimés à 100 films non notés tirés au hasard (calculée sur toutes les
+paires réunies, elle vaut 0,779, 0,866 et 0,841) ; les autres mesures classent tous les films candidats.
+En AUC, les deux modèles dépassent nettement la popularité. En tête de classement, l'avance du modèle
+transparent n'est **pas établie** ; celle de la boîte noire est nette sur le MRR, à la limite sur le
+NDCG@10 et non établie sur le Hit@10. Source : `results/tables/predicteurs_intervalles.csv`
+(`scripts/05_complements.py classement`).
+
+**Peu de films différents** : les 399 prédictions expliquées ne portent que sur 88 films (transparent) et
+52 (boîte noire), et les cinq plus fréquents en couvrent 47 % dans les deux cas.
+
+### Trois faisceaux contre le hasard
+
+Sur les 399 prédictions de test de chaque modèle, cinq tirages par prédiction ; entre crochets,
+l'intervalle de confiance à 95 % (utilisateurs rééchantillonnés).
+
+| Modèle | Explication | Arêtes | Bascule (retirée) | Maintien (gardée seule) | Les deux | Bascule stricte |
+|---|---|--:|--:|--:|--:|--:|
+| Transparent | 3 faisceaux choisis | 312 | 99 % [97 ; 100] | 89 % [84 ; 93] | **88 %** [83 ; 93] | 26 % [20 ; 33] |
+| | 3 faisceaux au hasard | 148 | 57 % [53 ; 62] | 46 % [41 ; 51] | 37 % [32 ; 42] | 7 % [4 ; 10] |
+| | chemins au hasard, même taille | 312 | 91 % [88 ; 93] | 12 % [8 ; 16] | 12 % [8 ; 16] | 10 % [7 ; 14] |
+| Boîte noire | 3 faisceaux choisis | 163 | 97 % [94 ; 99] | 70 % [64 ; 75] | **69 %** [63 ; 74] | 3 % [1 ; 5] |
+| | 3 faisceaux au hasard | 99 | 69 % [65 ; 73] | 32 % [28 ; 37] | 30 % [25 ; 34] | 2 % [0 ; 3] |
+| | chemins au hasard, même taille | 163 | 88 % [85 ; 91] | 15 % [11 ; 20] | 15 % [10 ; 20] | 3 % [1 ; 6] |
+
+Source : `results/tables/temoins_faisceaux.csv` (`scripts/05_complements.py temoins`). Avec la bascule
+stricte, la règle hybride présentée plus haut réussit encore dans 100 % des cas pour le modèle
+transparent, mais avec 1 367 arêtes, et dans 88,5 % avec 978 arêtes pour la boîte noire
+(`results/tables/regles_movielens_decision_stricte.csv`).
 
 Les chiffres, tableaux et figures sont dans le rapport ; `results/resume.json` en est la source.
 `tools/make_report_tables.py` produit tous les nombres cités et signale les affirmations du texte
@@ -95,7 +146,7 @@ petit graphe aléatoire.
 
 ```bash
 pip install -r requirements.txt
-python -m pytest tests -q          # 29 tests, quelques secondes
+python -m pytest tests -q          # 32 tests, quelques secondes
 ```
 
 L'intégration continue ([.github/workflows/ci.yml](.github/workflows/ci.yml)) rejoue à chaque push
@@ -131,6 +182,8 @@ docker compose up -d neo4j                    # Neo4j Browser : http://127.0.0.1
 .venv\Scripts\python.exe scripts\05_complements.py portee
 .venv\Scripts\python.exe scripts\05_complements.py bruit
 .venv\Scripts\python.exe scripts\05_complements.py graines   # robustesse aux tirages aléatoires
+.venv\Scripts\python.exe scripts\05_complements.py temoins   # faisceaux contre hasard, à taille égale
+.venv\Scripts\python.exe scripts\05_complements.py classement  # tête de classement contre popularité
 .venv\Scripts\python.exe scripts\06_verification_neo4j.py  # Cypher / GDS contre Python
 .venv\Scripts\python.exe scripts\07_analyse.py             # tableaux, figures, results\resume.json
 .venv\Scripts\python.exe scripts\08_regle_neo4j.py         # étape 8 : la règle vérifiée dans Neo4j

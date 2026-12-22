@@ -15,8 +15,11 @@ sur le hasard, et la suffisance mesurée classiquement se révèle en partie art
 décroît quand $\Neff$ augmente -- à peu près en loi de puissance quand seule la densité varie --
 et montrent que des relations aléatoires se glissent dans les explications sans que les mesures de
 fidélité le signalent. Nous proposons une règle qui choisit le niveau d'agrégation de
-l'explication d'après la redondance, puis le vérifie auprès du modèle : pour toutes les
-prédictions de test de MovieLens, elle produit une explication d'au plus sept unités, nécessaire
-et suffisante pour la décision (\RegleSynthReussiteHybrideMin{} au moins sur les graphes
-synthétiques). Pour le modèle transparent, chaque vérification s'exécute dans Neo4j, par
-transaction annulée.
+l'explication d'après la redondance, puis le vérifie auprès du modèle : ses
+explications comptent en moyenne \RegleAretesAdaptHybrideDecisionTransparent{} arêtes (transparent) et
+\RegleAretesAdaptHybrideDecisionFastrp{} (boîte noire), contre \RegleAretesUnMetaDecisionTransparent{} et
+\RegleAretesUnMetaDecisionFastrp{} pour un méta-chemin fixe. Elle réussit pour toutes les prédictions de
+test de MovieLens, ce qui est attendu puisqu'elle s'arrête sur le critère qui la note
+(\RegleSynthReussiteHybrideMin{} au moins sur les graphes synthétiques). Ces mesures sont faites en mémoire, sur l'export du graphe ; la
+règle a été rejouée dans Neo4j, par transactions annulées, sur \RegleNeoNb{} prédictions du modèle
+transparent, avec les mêmes choix, et ne l'a pas été pour la boîte noire.
