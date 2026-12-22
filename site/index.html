@@ -129,7 +129,7 @@ footer{font-size:14px}
     <div class="kpi"><strong>28 863</strong><span>nœuds dans Neo4j (MovieLens enrichi)</span></div>
     <div class="kpi"><strong>61 845</strong><span>explications évaluées sur le test</span></div>
     <div class="kpi"><strong>57</strong><span>graphes synthétiques en plus</span></div>
-    <div class="kpi"><strong>100 %</strong><span>de réussite pour la règle finale (MovieLens)</span></div>
+    <div class="kpi"><strong>4 fois moins</strong><span>d'arêtes que le résumé par un méta-chemin, pour la règle finale (364 et 240 contre 1 613 et 1 014)</span></div>
    </div>
   </div>
 
@@ -423,6 +423,7 @@ footer{font-size:14px}
     <p class="small mute">Le film sort du top 10 sans l'explication et y reste avec elle seule, en au plus 7 unités.</p>
     <div class="legend"><span style="--c:var(--em)">transparent</span><span style="--c:var(--ink)">boîte noire</span></div>
     <div class="rows" id="ruleRows"></div>
+    <p class="say"><b>Les 100 % de l'hybride sont attendus par construction.</b> La règle s'arrête sur le critère qui sert ensuite à la noter, et l'échelle finit par des méta-chemins, qui réussissent presque toujours : 98,2 % (transparent) et 100 % (boîte noire) pour un seul, 100 % pour deux dans le cas transparent. L'oracle, qui connaît toutes les réponses, est à 100 % lui aussi. Ce que la règle apporte se lit dans la taille et le coût.</p>
    </div>
    <div>
     <h3>Taille et coût</h3>
@@ -430,7 +431,7 @@ footer{font-size:14px}
      <thead><tr><th>Règle</th><th class="n">Unités</th><th class="n">Arêtes</th><th class="n">Appels</th></tr></thead>
      <tbody id="ruleTab"></tbody>
     </table></div>
-    <p class="small mute" style="margin-top:8px">Valeurs « transparent / boîte noire », moyennes par prédiction. L'hybride donne des explications 3,8 à 4,4 fois plus petites qu'un méta-chemin.</p>
+    <p class="small mute" style="margin-top:8px">Valeurs « transparent / boîte noire », moyennes par prédiction. L'hybride montre environ 4 fois moins d'arêtes qu'un méta-chemin fixe, qui ne demande, lui, aucun appel. L'oracle retient l'explication réussie qui compte le moins d'unités, pas le moins d'arêtes.</p>
    </div>
   </div>
 
@@ -439,7 +440,7 @@ footer{font-size:14px}
     <h3>Le niveau choisi suit la redondance</h3>
     <p>Pour le modèle transparent : sous 30 chemins effectifs, la règle retient <b>toujours des chemins</b> ; entre 30 et 100, encore 36 % du temps ; au-delà, presque toujours des <b>faisceaux</b>, et un méta-chemin dans 32 % des cas au-dessus de 1 000.</p>
     <p>Avec la <b>bascule stricte</b> (on ne retire que les arêtes propres aux chemins cités), l'hybride réussit encore dans 100 % des cas pour le transparent, mais avec 1 367 arêtes au lieu de 364 ; pour la boîte noire, elle tombe à <b>88,5 %</b>, avec 978 arêtes au lieu de 240.</p>
-    <p>Sur les 57 graphes synthétiques, <b>sans aucun nouveau réglage</b>, l'hybride réussit dans <b>100 %</b> (transparent) et <b>98,7 %</b> (boîte noire) des cas. Les échecs restants : aucune explication de l'échelle ne marchait.</p>
+    <p>Sur les 57 graphes synthétiques, <b>sans aucun nouveau réglage</b>, l'hybride réussit dans <b>100 %</b> (transparent) et <b>98,7 %</b> (boîte noire) des cas, comme l'oracle ; un méta-chemin fixe, dans 99,3 % et 96,1 %. Pour la boîte noire, l'oracle échoue sur 138 prédictions, où aucune explication de l'échelle ne marche. L'hybride en manque <b>2 de plus</b> : seuls des chemins isolés, qu'elle n'essaie pas quand la prédiction est redondante, y réussissaient.</p>
    </div>
    <div class="box">
     <h3>Rejouée dans Neo4j sur 20 prédictions</h3>
@@ -466,13 +467,14 @@ footer{font-size:14px}
    <h2>Le résultat final</h2>
    <p class="quote">On peut expliquer une prédiction par le graphe, à condition de ne pas fixer la taille de l'explication à l'avance.</p>
    <p>La structure dit <b>où chercher</b> : si peu de chemins comptent (N<sub>eff</sub> faible), quelques chemins suffisent ; sinon, il faut parler en <b>faisceaux</b> (« vous avez aimé X, que 145 chemins relient à ce film »). Le modèle dit <b>quand s'arrêter</b>.</p>
-   <p>La règle hybride donne une explication <b>nécessaire, suffisante et lisible</b> (≤ 7 unités, 1,7 à 2,5 en moyenne) pour <b>100 %</b> des prédictions de test de MovieLens, et au moins <b>98,7 %</b> sur les graphes synthétiques.</p>
+   <p>L'apport de la règle hybride est la <b>taille</b> et le <b>coût</b> : <b>364 et 240 arêtes</b> en moyenne, contre 1 613 et 1 014 pour un méta-chemin fixe, et <b>5 à 6 appels</b> au modèle, contre 13 à 16 pour la règle guidée par le modèle.</p>
+   <p>Elle réussit pour toutes les prédictions de test de MovieLens, mais c'est attendu par construction : elle s'arrête sur le critère qui la note. L'oracle fait 100 %, un méta-chemin fixe 98,2 % et 100 %.</p>
   </div>
   <div class="grid2">
    <div class="box"><h3>« 3 chemins »</h3><p>14,3 % de réussite (transparent)<br>0 % (boîte noire)</p></div>
    <div class="box"><h3>« 3 faisceaux »</h3><p>88,2 % (transparent)<br>68,7 % (boîte noire)</p></div>
-   <div class="box"><h3>« 1 méta-chemin »</h3><p>98–100 %, mais 1 000 à 1 600 arêtes : ne sélectionne rien</p></div>
-   <div class="box" style="border-color:var(--em);border-width:2px"><h3>Règle hybride</h3><p>100 % et 100 %<br>240 à 364 arêtes, 5–6 appels</p></div>
+   <div class="box"><h3>« 1 méta-chemin »</h3><p>98,2 % et 100 %, sans aucun appel<br>1 613 et 1 014 arêtes : ne sélectionne rien</p></div>
+   <div class="box" style="border-color:var(--em);border-width:2px"><h3>Règle hybride</h3><p>364 et 240 arêtes, 5 à 6 appels<br>100 % et 100 %, comme l'oracle</p></div>
   </div>
  </div>
 </section>
@@ -486,6 +488,7 @@ footer{font-size:14px}
     <li><p><b>Deux familles de modèles seulement</b> : pas de GNN, pas d'explicateur appris (GNNExplainer, PGExplainer, PaGE-Link). Les conclusions sur « la boîte noire » valent pour FastRP.</p></li>
     <li><p><b>Chemins de longueur 3</b> uniquement, alors que la boîte noire lit des marches plus longues.</p></li>
     <li><p><b>Pas de réentraînement</b> après intervention : on explique une prédiction, pas l'apprentissage.</p></li>
+    <li><p><b>La réussite de la règle ne prouve rien à elle seule</b> : elle s'arrête sur le critère qui la note, et le dernier recours de l'échelle réussit presque toujours. Seuls la taille et le nombre d'appels la départagent des autres.</p></li>
     <li><p><b>Compréhensibilité non mesurée</b> : « ≤ 7 unités » est un substitut ; seule une étude avec de vrais lecteurs trancherait.</p></li>
     <li><p><b>On explique le modèle, pas l'utilisateur</b> : seules 5 à 9 % des recommandations expliquées ont vraiment été aimées ensuite.</p></li>
    </ul>
@@ -687,7 +690,7 @@ $('#struct').innerHTML=st.map(s=>`<div class="box"><svg class="dia" viewBox="0 0
 
 /* ---------- Rules ---------- */
 const rules=[['3 chemins',14.3,0,'3,0 / 3,0','8 / 8','0'],['7 chemins',15.8,.5,'7,0 / 7,0','18 / 18','0'],['3 voisins',0,0,'3,0 / 3,0','3 / 3','0'],['3 faisceaux',88.2,68.7,'3,0 / 3,0','312 / 163','0'],['1 méta-chemin',98.2,100,'1,0 / 1,0','1 613 / 1 014','0'],
- ['Guidée par la structure',99.2,100,'1,7 / 1,4','1 590 / 1 013','0'],['Hybride',100,100,'1,7 / 2,5','364 / 240','5 / 6',1],['Guidée par le modèle',100,100,'1,8 / 2,5','362 / 239','13 / 16']];
+ ['Guidée par la structure',99.2,100,'1,7 / 1,4','1 590 / 1 013','0'],['Hybride',100,100,'1,7 / 2,5','364 / 240','5 / 6',1],['Guidée par le modèle',100,100,'1,8 / 2,5','362 / 239','13 / 16'],['Oracle',100,100,'1,0 / 1,0','1 034 / 753','—']];
 $('#ruleRows').innerHTML=rules.map(([l,t,b,,,,h])=>`<span class="lab" style="${h?'font-weight:800':''}">${l}</span><div style="display:grid;gap:3px"><div class="bar" style="height:12px"><i style="width:${t}%"></i></div><div class="bar" style="height:12px"><i class="bk" style="width:${b}%"></i></div></div><span class="num small">${fr(t,1)} %<br><span style="font-weight:500">${fr(b,1)} %</span></span>`).join('');
 $('#ruleTab').innerHTML=rules.map(([l,,,u,a,c,h])=>`<tr class="${h?'win':''}"><td>${l}</td><td class="n">${u}</td><td class="n">${a}</td><td class="n">${c}</td></tr>`).join('');
 document.querySelectorAll('.stack').forEach(t=>{const hd=[...t.rows[0].cells].map(c=>c.textContent);[...t.tBodies[0].rows].forEach(r=>[...r.cells].forEach((c,i)=>c.dataset.l=hd[i]))});
@@ -698,7 +701,7 @@ const cons=[
  {t:'Pour la boîte noire, structure ≈ hasard',d:'Classer les chemins par un poids anti-hubs ne fait pas mieux qu\'un tirage aléatoire.',ev:['MovieLens : 0,03 vs 0,03','Fidélité robuste : indiscernables','Synthétique : hasard ≥ top-3 dans 17/19 configs','5 graines : 0,02–0,03 vs 0,01–0,03']},
  {t:'Changer d\'unité plutôt que de taille',d:'Trois faisceaux gardés seuls maintiennent la décision bien plus souvent que des chemins au hasard de même taille. Leur bascule, elle, tient surtout à leur nombre d\'arêtes.',ev:['Maintien : 89 % / 70 %','Hasard, même taille : 12 % / 15 %','MovieLens : bascule 99 % / 97 %','5 graines : 94 à 99 %','Synthétique : faisceaux retenus 89–90 %']},
  {t:'La suffisance seule ment',d:'Un score « suffisant » peut venir d\'un graphe artificiellement vidé, ou d\'un faux lien.',ev:['Fidélité robuste : 0,05 vs 0,075','Bruit : 61 % à 95 % d\'explications contaminées']},
- {t:'La structure dit où chercher, le modèle quand s\'arrêter',d:'Sans le modèle, la règle se réfugie dans le résumé ; avec lui, elle trouve des explications 4 fois plus petites.',ev:['MovieLens : 100 % / 100 %','Synthétique : 100 % / 98,7 %','Neo4j (transparent) : 20/20, même choix']},
+ {t:'La structure dit où chercher, le modèle quand s\'arrêter',d:'Sans le modèle, la règle se réfugie dans le résumé ; avec lui, elle trouve des explications 4 fois plus petites.',ev:['Hybride : 364 / 240 arêtes','1 méta-chemin : 1 613 / 1 014','Appels : 5 / 6 contre 13 / 16','Neo4j (transparent) : 20/20, même choix']},
  {t:'Les conclusions ne dépendent pas du tirage',d:'Réappris avec 5 graines, les modèles changent un peu (la boîte noire recommande d\'autres films) mais les constats restent.',ev:['AUC transparent 0,865–0,867','AUC boîte noire 0,841–0,853','Recos communes : 93 %+ / 22–44 %']}];
 $('#cons').innerHTML=cons.map((c,i)=>`<div class="box"><h3><span style="color:var(--em);font-size:28px">✓</span>${c.t}</h3><p>${c.d}</p><div class="ev">${c.ev.map(e=>`<span>${e}</span>`).join('')}</div></div>`).join('');
 

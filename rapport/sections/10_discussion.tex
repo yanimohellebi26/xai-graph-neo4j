@@ -83,8 +83,9 @@ fois les chemins énumérés) : trois faisceaux choisis sans interroger le modè
 dans \RegleReussiteTroisFaisceauxDecisionTransparent{} des cas pour le modèle transparent et
 \RegleReussiteTroisFaisceauxDecisionFastrp{} pour la boîte noire. Interroger le modèle sur
 quelques explications bien choisies -- la règle hybride, \RegleAppelsAdaptHybrideDecisionFastrp{}
-appels en moyenne pour la boîte noire -- a donné, pour toutes les prédictions de test de MovieLens,
-une explication nécessaire et suffisante pour la décision. Chercher
+appels en moyenne pour la boîte noire, contre \RegleAppelsAdaptModeleDecisionFastrp{} pour la règle
+guidée par le modèle -- donne des explications de \RegleAretesAdaptHybrideDecisionFastrp{} arêtes, contre
+\RegleAretesUnMetaDecisionFastrp{} pour un méta-chemin fixe. Chercher
 arête par arête coûte bien plus (\OcclusionAppelsFastrp{} appels pour l'occlusion,
 \CfAppelsFastrp{} pour le contrefactuel) et réussit moins souvent : dans un graphe redondant, les
 recherches que nous avons testées ne trouvent un petit ensemble d'arêtes décisif que dans
@@ -97,7 +98,8 @@ données étudiées. La règle de la section~\ref{sec:regle} fournit, pour
 \RegleReussiteAdaptHybrideDecisionTransparent{} des prédictions de test de MovieLens et pour
 chacun des trois prédicteurs, une explication de sept unités au plus, nécessaire et suffisante
 pour la décision, \RegleRatioMetaHybrideMin{} à \RegleRatioMetaHybrideMax{} fois plus petite que
-le résumé par un méta-chemin ; sur les graphes synthétiques, elle y parvient dans
+le résumé par un méta-chemin. Le taux de réussite est attendu par construction, puisque la règle s'arrête
+sur le critère qui la note ; c'est la taille qui fait son intérêt. Sur les graphes synthétiques, elle y parvient dans
 \RegleSynthReussiteAdaptHybrideDecisionTransparent{} (transparent) et
 \RegleSynthReussiteAdaptHybrideDecisionFastrp{} (boîte noire) des cas. Pour le modèle transparent,
 nous avons fait vérifier ses explications par Neo4j sur \RegleNeoNb{} prédictions, en
@@ -123,6 +125,11 @@ structure du graphe indique où chercher, pas quand s'arrêter.
   l'apprentissage, et le graphe modifié sort de la distribution d'entraînement. La fidélité robuste
   atténue ce biais sans l'éliminer ; l'évaluation par réentraînement \citep{amara2023ginxeval}
   reste à faire.
+  \item \textbf{Une réussite acquise d'avance.} La règle hybride s'arrête sur le critère décisionnel qui
+  sert à la noter, et son dernier recours réussit presque toujours. Son taux de réussite n'est donc pas une
+  preuve de qualité : l'oracle atteint \RegleReussiteOracleDecisionTransparent{}, un méta-chemin fixe
+  \RegleReussiteUnMetaDecisionTransparent{} et \RegleReussiteUnMetaDecisionFastrp{}. Seuls la taille des
+  explications et le nombre d'appels au modèle la distinguent.
   \item \textbf{Compréhensibilité non mesurée.} Le nombre d'unités est un substitut. Rien ne prouve
   qu'un lecteur comprend mieux « un film aimé, relié par \ExRedondantCheminsAncre{} chemins » que
   trois chemins ; seule une étude avec utilisateurs le dirait.

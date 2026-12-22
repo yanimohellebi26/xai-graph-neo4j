@@ -89,6 +89,15 @@ et \RegleReussiteTroisFaisceauxDecisionFastrp{} des cas. Un méta-chemin réussi
 \RegleAretesUnMetaDecisionTransparent{} et \RegleAretesUnMetaDecisionFastrp{} arêtes : il ne
 sélectionne rien.
 
+\paragraph{Une réussite de 100~\% est attendue par construction.} Les règles qui interrogent le modèle
+s'arrêtent sur le critère même qui sert à les noter : elles ne peuvent échouer que si aucune explication
+qu'elles essaient ne réussit. Or l'échelle finit par des méta-chemins, qui réussissent presque toujours : un
+seul réussit dans \RegleReussiteUnMetaDecisionTransparent{} (transparent) et
+\RegleReussiteUnMetaDecisionFastrp{} (boîte noire) des cas, sans aucun appel au modèle, et deux dans
+\ReussiteDeuxMetaTransparent{} des cas pour le modèle transparent. L'oracle est lui aussi à
+\RegleReussiteOracleDecisionTransparent{}. Le taux de réussite ne départage donc pas ces règles ; ce qu'il
+faut comparer, c'est la taille des explications et le nombre d'appels.
+
 \paragraph{La règle guidée par le modèle trouve des explications bien plus petites.} Elle réussit
 dans \RegleReussiteAdaptModeleDecisionTransparent{} des cas pour les trois prédicteurs, avec
 \RegleUnitesAdaptModeleDecisionTransparent{} à \RegleUnitesAdaptModeleDecisionFastrpHet{} unités en

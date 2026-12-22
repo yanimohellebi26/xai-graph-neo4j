@@ -16,8 +16,9 @@ du projet (démarche, modèles, explications, résultats), consultable sans rien
 > transparent model three paths explain almost everything below 30 effective paths and almost
 > nothing above; for the black box, ranking paths with a hub-penalising weight does **no better than
 > random**; and a **hybrid rule** (graph structure picks the aggregation level, the model checks it)
-> yields a necessary, sufficient and readable explanation for every MovieLens test prediction under
-> the decision criterion. Stack: Neo4j 5.26 + Graph Data Science, Cypher, Python (NumPy, SciPy,
+> gives explanations about four times smaller than a single fixed meta-path (364 and 240 edges against
+> 1,613 and 1,014) for 5 to 6 model calls. It succeeds on every MovieLens test prediction, which is
+> expected by construction: it stops on the very criterion used to grade it. Stack: Neo4j 5.26 + Graph Data Science, Cypher, Python (NumPy, SciPy,
 > pandas, scikit-learn), pytest, Docker, Google Colab. Full report (in French):
 > [rapport/rapport.pdf](rapport/rapport.pdf).
 
@@ -79,9 +80,14 @@ suffisent : leur nécessité vaut 0,996. Pour « American Beauty » recommandé 
 - La suffisance mesurée classiquement est en partie un artefact (décalage de distribution) ; des
   relations aléatoires ajoutées au graphe se glissent dans les explications sans que les mesures de
   fidélité le signalent.
-- Une **règle hybride** (la structure choisit le niveau d'agrégation, le modèle vérifie) donne une
-  explication nécessaire, suffisante et lisible pour toutes les prédictions de test de MovieLens
-  (critère décisionnel), et pour 98,7 % au moins de celles des graphes synthétiques.
+- Une **règle hybride** (la structure choisit le niveau d'agrégation, le modèle vérifie) donne des
+  explications bien plus petites qu'un méta-chemin fixe : 364 et 240 arêtes en moyenne (transparent,
+  boîte noire) contre 1 613 et 1 014. Elle demande 5 à 6 appels au modèle, contre 13 à 16 pour la règle
+  entièrement guidée par le modèle. Sa réussite de 100 % sur MovieLens (critère décisionnel) est
+  **attendue par construction** : elle s'arrête sur le critère qui sert à la noter, et l'échelle finit
+  par des méta-chemins qui réussissent presque toujours. L'oracle est à 100 %, un méta-chemin fixe à
+  98,2 % et 100 %. Sur les graphes synthétiques, elle réussit dans 100 % et 98,7 % des cas et manque,
+  pour la boîte noire, 2 prédictions de plus que l'oracle (140 contre 138).
 - Ces constats se retrouvent quand on réapprend les prédicteurs avec cinq graines différentes.
 
 ![Nécessité et suffisance des explications selon la redondance N_eff, pour les trois prédicteurs](results/figures/redondance_movielens.png)
