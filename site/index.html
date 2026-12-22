@@ -244,10 +244,24 @@ footer{font-size:14px}
    <div>
     <h3>Ce qu'il faut retenir</h3>
     <p><b>Plus on pénalise les « hubs »</b> (films et utilisateurs très connectés), meilleure est la prédiction : de 0,785 (simple comptage) à 0,851 (marche aléatoire), sans rien apprendre.</p>
-    <p><b>Le modèle transparent appris (0,866) et la boîte noire (0,841) sont de qualité comparable</b> : on explique des prédictions raisonnables, pas des prédictions au hasard.</p>
+    <p><b>En AUC, le modèle transparent appris (0,866) et la boîte noire (0,841) sont proches</b>, et tous deux au-dessus de la popularité (0,779). En tête de liste, là où se trouvent les recommandations qu'on explique, l'avance est bien moins sûre (tableau ci-dessous).</p>
     <p>Distinguer, parmi les films qu'un utilisateur va voir, ceux qu'il aimera de ceux qu'il n'aimera pas reste difficile pour tous (AUC ≤ 0,57) : la structure prédit surtout <b>quels films seront vus</b>.</p>
     <p class="say"><b>Pas de deep learning ni de GNN dans ce projet.</b> La boîte noire est FastRP : une propagation de vecteurs aléatoires dans le graphe, sans apprentissage, suivie d'une régression logistique. C'est le cousin non appris d'un GNN ; le rapport le signale dans ses limites.</p>
    </div>
+  </div>
+  <div style="margin-top:28px">
+   <h3>En tête de liste, l'avance sur la popularité est moins nette</h3>
+   <p class="small mute">133 utilisateurs de test. L'AUC compare les films aimés à 100 films non notés tirés au hasard ; les trois autres mesures classent tous les films candidats. Entre crochets : intervalle de confiance à 95 % de l'écart, apparié par utilisateur.</p>
+   <div class="scroll"><table class="stack">
+    <thead><tr><th>Mesure</th><th class="n">Popularité</th><th class="n">Transparent</th><th class="n">Écart à la popularité</th><th class="n">Boîte noire</th><th class="n">Écart à la popularité</th></tr></thead>
+    <tbody>
+     <tr><td>AUC, moyenne par utilisateur</td><td class="n">0,815</td><td class="n">0,896</td><td class="n">+0,081 [0,068 ; 0,095]</td><td class="n">0,886</td><td class="n">+0,071 [0,056 ; 0,086]</td></tr>
+     <tr><td>Hit@10</td><td class="n">0,256</td><td class="n">0,323</td><td class="n">+0,068 [0,000 ; 0,135]</td><td class="n">0,346</td><td class="n">+0,090 [−0,015 ; 0,195]</td></tr>
+     <tr><td>NDCG@10</td><td class="n">0,052</td><td class="n">0,060</td><td class="n">+0,008 [−0,014 ; 0,026]</td><td class="n">0,083</td><td class="n">+0,032 [0,000 ; 0,064]</td></tr>
+     <tr><td>MRR</td><td class="n">0,108</td><td class="n">0,134</td><td class="n">+0,026 [−0,006 ; 0,058]</td><td class="n">0,189</td><td class="n">+0,081 [0,021 ; 0,145]</td></tr>
+    </tbody>
+   </table></div>
+   <p style="margin-top:10px">Le film aimé entre dans le top 10 pour 43 utilisateurs sur 133 avec le modèle transparent, contre 34 avec la simple popularité. <b>Pour le modèle transparent, aucun de ces trois écarts n'est établi</b> : les intervalles touchent ou contiennent zéro. Pour la boîte noire, l'avance est nette sur le MRR, à la limite sur le NDCG@10, et non établie sur le Hit@10.</p>
   </div>
  </div>
 </section>
@@ -485,6 +499,8 @@ footer{font-size:14px}
    <h2>Les limites, honnêtement</h2>
    <ul style="padding-left:20px;margin:0">
     <li><p><b>Un seul graphe réel</b>, petit (671 utilisateurs), un seul domaine.</p></li>
+    <li><p><b>Peu de films différents</b> : les 399 prédictions expliquées ne portent que sur 88 films (transparent) et 52 (boîte noire), et les cinq plus fréquents en couvrent 47 % dans les deux cas.</p></li>
+    <li><p><b>Une avance modeste sur la popularité</b> en tête de liste : elle n'est pas établie pour le modèle transparent.</p></li>
     <li><p><b>Deux familles de modèles seulement</b> : pas de GNN, pas d'explicateur appris (GNNExplainer, PGExplainer, PaGE-Link). Les conclusions sur « la boîte noire » valent pour FastRP.</p></li>
     <li><p><b>Chemins de longueur 3</b> uniquement, alors que la boîte noire lit des marches plus longues.</p></li>
     <li><p><b>Pas de réentraînement</b> après intervention : on explique une prédiction, pas l'apprentissage.</p></li>
@@ -503,7 +519,10 @@ footer{font-size:14px}
     <dt>Nécessité</dt><dd>ce qu'on perd en retirant l'explication.</dd>
     <dt>Suffisance</dt><dd>ce qu'on garde avec l'explication seule.</dd>
     <dt>Hub</dt><dd>nœud très connecté (film très populaire, utilisateur très actif).</dd>
-    <dt>AUC</dt><dd>probabilité qu'un film aimé soit mieux classé qu'un film non aimé.</dd>
+    <dt>AUC</dt><dd>probabilité qu'un film aimé soit mieux classé qu'un film non noté tiré au hasard.</dd>
+    <dt>Hit@10</dt><dd>part des utilisateurs dont au moins un film aimé ensuite est dans le top 10.</dd>
+    <dt>NDCG@10</dt><dd>qualité du top 10, qui compte plus les films aimés placés haut.</dd>
+    <dt>MRR</dt><dd>moyenne de 1 / rang du premier film aimé.</dd>
    </dl>
   </div>
  </div>

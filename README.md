@@ -95,6 +95,26 @@ suffisent : leur nécessité vaut 0,996. Pour « American Beauty » recommandé 
 *Nécessité (en haut) et suffisance (en bas) des explications sur les utilisateurs de test de
 MovieLens, selon le nombre effectif de chemins `N_eff` entre l'utilisateur et le film.*
 
+### Qualité des prédicteurs
+
+| Mesure | Popularité | Transparent | Écart à la popularité | Boîte noire | Écart à la popularité |
+|---|--:|--:|--:|--:|--:|
+| AUC, moyenne par utilisateur | 0,815 | 0,896 | +0,081 [0,068 ; 0,095] | 0,886 | +0,071 [0,056 ; 0,086] |
+| Hit@10 | 0,256 | 0,323 | +0,068 [0,000 ; 0,135] | 0,346 | +0,090 [−0,015 ; 0,195] |
+| NDCG@10 | 0,052 | 0,060 | +0,008 [−0,014 ; 0,026] | 0,083 | +0,032 [0,000 ; 0,064] |
+| MRR | 0,108 | 0,134 | +0,026 [−0,006 ; 0,058] | 0,189 | +0,081 [0,021 ; 0,145] |
+
+133 utilisateurs de test ; entre crochets, l'intervalle de confiance à 95 % de l'écart, apparié par
+utilisateur. L'AUC oppose les films aimés à 100 films non notés tirés au hasard (calculée sur toutes les
+paires réunies, elle vaut 0,779, 0,866 et 0,841) ; les autres mesures classent tous les films candidats.
+En AUC, les deux modèles dépassent nettement la popularité. En tête de classement, l'avance du modèle
+transparent n'est **pas établie** ; celle de la boîte noire est nette sur le MRR, à la limite sur le
+NDCG@10 et non établie sur le Hit@10. Source : `results/tables/predicteurs_intervalles.csv`
+(`scripts/05_complements.py classement`).
+
+**Peu de films différents** : les 399 prédictions expliquées ne portent que sur 88 films (transparent) et
+52 (boîte noire), et les cinq plus fréquents en couvrent 47 % dans les deux cas.
+
 ### Trois faisceaux contre le hasard
 
 Sur les 399 prédictions de test de chaque modèle, cinq tirages par prédiction ; entre crochets,

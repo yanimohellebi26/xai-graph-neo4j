@@ -105,12 +105,24 @@ meilleures sont l'AUC et la précision moyenne} (AUC de \AucSansApprentissageCom
 simple comptage, \AucSansApprentissageAa{} pour Adamic-Adar, \AucSansApprentissageRacine{} pour la
 racine, \AucSansApprentissageMarche{} pour la marche aléatoire) ; les mesures de tête de classement
 (Hit@10, MRR) ne progressent pas toutes de façon monotone.
-(ii) Le modèle transparent appris et les boîtes noires ont une qualité comparable
-(\AucTestTransparent{}, \AucTestFastrp{} et \AucTestFastrpHet{} d'AUC) : les explications étudiées
-portent sur des prédictions de qualité raisonnable.
+(ii) Le modèle transparent appris et les boîtes noires ont des AUC proches
+(\AucTestTransparent{}, \AucTestFastrp{} et \AucTestFastrpHet{}), au-dessus de celle de la popularité ;
+en tête de classement, l'avance est bien moins sûre (voir ci-dessous).
 (iii) Distinguer, parmi les films que l'utilisateur notera, ceux qu'il aimera de ceux qu'il
 n'aimera pas reste difficile pour toutes les méthodes (dernière colonne) : la structure prédit
 surtout \emph{quels} films seront vus.
+
+\input{tables/tete_classement}
+
+\paragraph{L'avance sur la popularité est-elle établie ?} Les explications étudiées portent sur les trois
+premières recommandations : c'est la tête du classement qui compte. Le tableau~\ref{tab:tete} donne l'écart
+de chaque modèle à la popularité, apparié par utilisateur. En AUC moyenne par utilisateur, il est net :
+\EcartAucMoyenneTransparent{} (transparent) et \EcartAucMoyenneFastrp{} (boîte noire). En tête de classement,
+aucun écart n'est établi pour le modèle transparent : \EcartHitTransparent{} en Hit@10,
+\EcartNdcgTransparent{} en NDCG@10 et \EcartMrrTransparent{} en MRR. Pour la boîte noire, l'écart est net en MRR
+(\EcartMrrFastrp{}), à la limite en NDCG@10 (\EcartNdcgFastrp{}) et non établi en Hit@10
+(\EcartHitFastrp{}). Nous expliquons donc des modèles qui ordonnent bien l'ensemble des films, mais dont
+l'avantage sur une simple liste de films populaires reste incertain dans les premières places.
 
 \paragraph{D'où vient le score ?} La lecture logistique étant linéaire, le logit se décompose
 exactement (figure~\ref{fig:decomposition}). Pour le modèle transparent, \PartCfTransparent{} de la
