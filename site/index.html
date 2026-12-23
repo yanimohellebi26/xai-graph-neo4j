@@ -41,12 +41,45 @@ b{font-weight:700}
 .kpi{border-top:3px solid currentColor;padding-top:8px}
 .kpi strong{display:block;font-size:clamp(24px,2.8vw,34px);font-weight:800;line-height:1.1;white-space:nowrap}
 .kpi span{font-size:14px;line-height:1.3;display:block}
-.stage{background:var(--bg);color:var(--ink);margin-top:clamp(24px,4vw,44px);border-radius:14px 14px 0 0;padding:clamp(14px,2.4vw,28px);display:grid;grid-template-columns:minmax(0,2.1fr) minmax(0,1fr);gap:clamp(14px,3vw,32px)}
+.stage{background:var(--bg);color:var(--ink);margin-top:clamp(24px,4vw,44px);border-radius:14px 14px 0 0;padding:clamp(14px,2.4vw,28px);display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:clamp(14px,2.6vw,36px)}
+.stage p{margin:0}
+.ex-gauche{display:flex;flex-direction:column}
+.ex-tete{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,280px);gap:10px 28px;align-items:end;margin-bottom:12px}
+.ex-tete h2{font-size:clamp(26px,3vw,38px);margin:0 0 4px}
+.ex-cas label{font-size:14px;font-weight:700}
+#exGraphe{width:100%;height:600px;display:block;touch-action:pan-y}
+.stage:not([data-etat=pret]) :is(#exGraphe,.ex-panneau,.ex-cas){visibility:hidden}
+.stage[data-etat=pret] #exAttente{display:none}
+.stage[data-etat=erreur] #exGraphe{display:none}
+.ex-panneau{display:flex;flex-direction:column;gap:12px}
+.ex-ligne{display:grid;grid-template-columns:104px minmax(0,1fr);gap:8px;align-items:center;font-size:14px;font-weight:700}
+.seg{display:flex;border:1.5px solid var(--ink);border-radius:9px;overflow:hidden}
+.seg button{flex:1 1 auto;font:inherit;font-size:14px;font-weight:700;min-height:44px;padding:6px 4px;border:0;border-left:1.5px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+.seg button:first-child{border-left:0}
+.seg button:hover{background:var(--card)}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.ex-action{border-color:var(--hot)}
+.ex-action button[aria-pressed=true]{background:var(--hot);color:var(--bg)}
+.seg button:focus-visible,#exListe button:focus-visible,summary:focus-visible{outline:3px solid var(--hot);outline-offset:-3px}
+.ex-lecture{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:6px}
+.ex-lecture strong{display:block;font-size:clamp(30px,3vw,40px);font-weight:800;line-height:1.1;white-space:nowrap}
+.ex-lecture .dehors{color:var(--hot)}
+.ex-jauge{height:16px;border-radius:4px;background:var(--line);position:relative}
+.ex-jauge i{position:absolute;inset:0 auto 0 0;background:var(--em);border-radius:4px;transition:width .42s cubic-bezier(.2,.7,.2,1)}
+.ex-jauge b{position:absolute;top:-4px;bottom:-4px;width:2px;background:var(--ink)}
+#exPhrase{font-size:15.5px;line-height:1.45;min-height:7.3em}
+.ex-titre{font-size:15px;margin:0}
+#exListe{list-style:none;margin:-6px 0 0;padding:0}
+#exListe button{width:100%;display:flex;justify-content:space-between;gap:12px;align-items:baseline;text-align:left;font:inherit;font-size:14px;line-height:1.3;padding:7px 8px 7px 12px;border:0;border-bottom:1px solid var(--line);border-left:4px solid transparent;background:none;color:var(--ink);cursor:pointer}
+#exListe button:hover{background:var(--card)}
+#exListe button[aria-pressed=true]{border-left-color:var(--hot);background:var(--pk)}
+#exListe small{white-space:nowrap;font-size:13px;color:var(--mute)}
+#exListe button[aria-pressed=true] small{color:inherit}
+.ex-note{grid-column:1/-1;margin:0;font-size:14.5px}
+.ex-note p{margin:8px 0}
 .fig{position:relative;min-height:340px}
 .fig>svg{position:absolute;inset:0;width:100%;height:100%}
 svg text{paint-order:stroke;stroke:var(--bg);stroke-width:4px;stroke-linejoin:round;font-family:"Schibsted Grotesk",system-ui,sans-serif}
-.read{display:flex;flex-direction:column;gap:12px}
-.big{font-size:clamp(44px,6vw,72px);font-weight:800;line-height:1;color:var(--hot);white-space:nowrap}
 .range{width:100%;accent-color:var(--hot);height:44px}
 .ticks{display:flex;justify-content:space-between;font-size:13px;color:var(--mute);margin-top:-6px}
 .nav{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);display:flex;gap:4px;overflow-x:auto;padding:0 max(5vw,16px)}
@@ -79,13 +112,6 @@ figcaption{font-size:14px;color:var(--mute);margin-top:8px}
 .grp{grid-column:1/-1;font-size:13px;font-weight:700;color:var(--mute);margin-top:8px}
 .legend{display:flex;flex-wrap:wrap;gap:14px;font-size:14px;margin:6px 0 12px}
 .legend span::before{content:"";display:inline-block;width:12px;height:12px;border-radius:3px;background:var(--c);margin-right:6px;vertical-align:-1px}
-.btns{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 12px}
-.btns button{font:inherit;font-size:15px;font-weight:700;min-height:44px;padding:8px 14px;border-radius:10px;border:2px solid var(--ink);background:var(--bg);color:var(--ink);cursor:pointer}
-.btns button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
-.btns button:focus-visible,.range:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
-.meter{height:26px;border-radius:6px;background:var(--line);position:relative;overflow:hidden;margin:6px 0}
-.meter i{position:absolute;inset:0 auto 0 0;background:var(--em);transition:width .5s ease}
-.meter b{position:absolute;right:8px;top:2px;font-size:14px}
 .ladder{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .ladder .st{display:flex;gap:4px;flex-wrap:wrap;padding:10px;border-radius:10px}
 .ladder .st span{width:34px;height:34px;border-radius:7px;display:grid;place-items:center;font-weight:800;font-size:14px;background:var(--bg);border:2px solid currentColor}
@@ -111,9 +137,9 @@ dl{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:8px 16px;mar
 dt{font-weight:700}dd{margin:0}
 footer{font-size:14px}
 @media(max-width:1000px){.grid4{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media(max-width:820px){.hero-top,.stage,.two{grid-template-columns:minmax(0,1fr)}.grid3{grid-template-columns:minmax(0,1fr)}}
-@media(max-width:600px){.grid4,.grid2{grid-template-columns:minmax(0,1fr)}.fig{min-height:280px}table{font-size:13px}th,td{padding:6px 4px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flex;justify-content:space-between;gap:12px;border:0;padding:3px 0;text-align:right}.stack td::before{content:attr(data-l);text-align:left;color:var(--mute);font-weight:500}.rows{font-size:14px}dl{grid-template-columns:minmax(0,1fr)}}
-@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.meter i{transition:none}}
+@media(max-width:820px){.hero-top,.stage,.two{grid-template-columns:minmax(0,1fr)}#exGraphe{height:460px}.grid3{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.ex-tete{grid-template-columns:minmax(0,1fr)}#exGraphe{height:270px}.ex-lecture{order:-2;margin:0}.ex-jauge{order:-1;margin-bottom:6px}.ex-ligne{grid-template-columns:92px minmax(0,1fr);font-size:13px}.ex-ligne .seg button{font-size:13px}#exListe button{min-height:44px;align-items:center}#exPhrase{min-height:7.3em}.grid4,.grid2{grid-template-columns:minmax(0,1fr)}.fig{min-height:280px}table{font-size:13px}th,td{padding:6px 4px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flex;justify-content:space-between;gap:12px;border:0;padding:3px 0;text-align:right}.stack td::before{content:attr(data-l);text-align:left;color:var(--mute);font-weight:500}.rows{font-size:14px}dl{grid-template-columns:minmax(0,1fr)}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.ex-jauge i{transition:none}}
 </style>
 </head>
 <body>
@@ -133,24 +159,44 @@ footer{font-size:14px}
    </div>
   </div>
 
-  <div class="stage" aria-label="Démonstration de la redondance">
-   <div class="fig" id="heroFig"><svg id="heroSvg" role="img" aria-label="Graphe utilisateur vers film : plus il y a de chemins, moins les trois chemins roses comptent"></svg></div>
-   <div class="read">
-    <div>
-     <h3>Le cœur du problème : la redondance</h3>
-     <p class="small mute" style="margin:0">Chaque trait est un chemin <b>vous → film aimé → intermédiaire → film recommandé</b>. En rose, les trois meilleurs. Faites glisser pour voir des prédictions de plus en plus redondantes (chiffres réels, MovieLens, test).</p>
+  <section class="stage" id="explorateur" data-etat="attente" aria-labelledby="exFilm">
+   <div class="ex-gauche">
+    <div class="ex-tete">
+     <div>
+      <p id="exQui">Une vraie prédiction de l'étude</p>
+      <h2 id="exFilm">Explorateur</h2>
+      <p id="exChemins" class="mute"></p>
+     </div>
+     <div class="ex-cas">
+      <label for="exCas">Changer de prédiction</label>
+      <input type="range" id="exCas" class="range" min="0" max="14" step="1" value="12">
+      <div class="ticks"><span>peu de chemins</span><span>beaucoup</span></div>
+     </div>
     </div>
-    <label for="neff" class="small" style="font-weight:700">Nombre effectif de chemins (N<sub>eff</sub>) : <span id="neffLab"></span></label>
-    <input type="range" id="neff" class="range" min="0" max="4" step="1" value="0">
-    <div class="ticks"><span>&lt;30</span><span>30–100</span><span>100–300</span><span>300–1000</span><span>&gt;1000</span></div>
-    <div>
-     <div class="small">Retirer ces 3 chemins fait perdre au modèle transparent</div>
-     <div class="big" id="heroNec"></div>
-     <div class="small">de l'effet des chemins · boîte noire : <b id="heroNecB"></b></div>
-    </div>
-    <p class="small mute" id="heroCount" style="margin:0"></p>
+    <canvas id="exGraphe" role="img" aria-label="Graphe de la prédiction choisie"></canvas>
+    <p id="exAttente" class="small" role="status">Chargement des prédictions…</p>
    </div>
-  </div>
+   <div class="ex-panneau">
+    <div class="ex-ligne"><span id="exL1">Expliquer par</span><div class="seg" role="group" aria-labelledby="exL1">
+     <button type="button" data-unite="chemins" aria-pressed="true">Chemins</button><button type="button" data-unite="faisceaux" aria-pressed="false">Faisceaux</button><button type="button" data-unite="familles" aria-pressed="false">Familles</button></div></div>
+    <div class="ex-ligne"><span id="exL2">Combien</span><div class="seg" role="group" aria-labelledby="exL2" id="exCombien"></div></div>
+    <div class="seg ex-action" role="group" aria-label="Intervention sur le graphe">
+     <button type="button" data-mode="complet" aria-pressed="true">Tout le graphe</button><button type="button" data-mode="retirer" aria-pressed="false">Retirer</button><button type="button" data-mode="garder" aria-pressed="false">Garder seule</button></div>
+    <div class="ex-lecture">
+     <div><span class="small">Score du modèle</span><strong id="exScore"></strong></div>
+     <div><span class="small">Rang du film</span><strong id="exRang"></strong></div>
+    </div>
+    <div class="ex-jauge" aria-hidden="true"><i id="exJauge"></i><b id="exVide"></b><b id="exPlein"></b></div>
+    <p class="small mute" id="exReperes"></p>
+    <p id="exPhrase" aria-live="polite"></p>
+    <h3 class="ex-titre">Les plus liés au film</h3>
+    <ul id="exListe"></ul>
+   </div>
+   <details class="ex-note"><summary>D'où viennent ces nombres</summary>
+    <p>Quinze prédictions de test du modèle transparent, choisies par un script pour couvrir toute la gamme de redondance. Votre navigateur refait le calcul du modèle à chaque geste, et un test vérifie qu'il trouve le score de Python à un millionième près. Le rang demande de noter tous les films : il est repris des résultats de l'étude, et reste vide pour les choix qu'elle n'a pas mesurés.</p>
+    <p>Un <b>faisceau</b> réunit tous les chemins qui passent par un même film aimé. Une <b>famille</b> (un méta-chemin) réunit tous les chemins du même type. Retirer un chemin retire ses trois arêtes : ceux qui en partageaient une sont coupés aussi. Les utilisateurs sont désignés par leur seul numéro, les autres restent anonymes, et aucune note n'est publiée.</p>
+   </details>
+  </section>
  </div>
 </header>
 
@@ -289,21 +335,11 @@ footer{font-size:14px}
  <div class="wrap two">
   <div>
    <h2>Étape 5 : une bonne explication se mesure en touchant au graphe</h2>
-   <p>On ne demande pas si l'explication « a l'air juste ». On <b>modifie le graphe</b> et on regarde ce que fait le modèle. Essayez :</p>
-   <div class="btns" role="group" aria-label="Intervention">
-    <button id="b0" aria-pressed="true">Graphe complet</button>
-    <button id="b1" aria-pressed="false">Retirer l'explication</button>
-    <button id="b2" aria-pressed="false">Garder seulement l'explication</button>
-   </div>
-   <div class="small">Score du film recommandé</div>
-   <div class="meter"><i id="mt" style="width:90%"></i><b id="mtv">90</b></div>
-   <p id="mtx" class="small" style="min-height:4.8em"></p>
-   <p class="small mute">Exemple schématique ; les vrais chiffres sont plus bas.</p>
+   <p>On ne demande pas si l'explication « a l'air juste ». On <b>modifie le graphe</b> et on regarde ce que fait le modèle.</p>
+   <p>L'<a href="#explorateur">explorateur en tête de page</a> fait ces deux gestes, retirer l'explication ou ne garder qu'elle, sur quinze vraies prédictions.</p>
   </div>
   <div>
-   <figure><svg class="dia" id="interv" viewBox="0 0 520 300" role="img" aria-label="Graphe où l'on retire ou garde l'explication"></svg>
-   <figcaption>En rose, l'explication (un faisceau). En pointillés, ce qu'on a retiré.</figcaption></figure>
-   <div class="grid2" style="margin-top:12px">
+   <div class="grid2">
     <div class="box"><h3>Nécessité</h3><p>On <b>retire</b> l'explication. Si le score s'effondre, elle était nécessaire. Version décision : le film <b>sort du top 10</b> (« bascule »).</p></div>
     <div class="box"><h3>Suffisance</h3><p>On <b>ne garde qu'elle</b> parmi tous les chemins. Si le score tient, elle suffit. Version décision : le film <b>reste dans le top 10</b> (« maintien »).</p></div>
     <div class="box"><h3>Stabilité, taille, coût</h3><p>L'explication change-t-elle si on retire 1 à 5 % des arêtes au hasard ? Combien d'unités à lire (au plus 7) et combien d'arêtes réelles ? Combien d'appels au modèle ?</p></div>
@@ -385,6 +421,17 @@ footer{font-size:14px}
    <p>Sur MovieLens, la nécessité des 3 meilleurs chemins chute de <b>0,94</b> (moins de 30 chemins effectifs) à <b>0,03</b> (plus de 1 000). Corrélation avec log N<sub>eff</sub> : <b>−0,94</b> pour le modèle transparent.</p>
    <p>Sur les graphes synthétiques où seule la densité varie, la courbe suit une <b>loi de puissance</b> : nécessité ∝ N<sub>eff</sub><sup>−b</sup>, avec b = 0,40 (transparent, R² = 0,99) et b = 0,67 (boîte noire, R² = 0,90).</p>
    <p class="small mute">Sur les 57 graphes, la tendance reste (b = 0,42 et 0,67) mais l'ajustement est moins bon : à redondance égale, communautés et bruit comptent aussi. N<sub>eff</sub> est le meilleur indicateur, pas la seule cause.</p>
+   <div class="scroll"><table>
+    <thead><tr><th rowspan="2">Chemins effectifs</th><th class="n" colspan="2">Effet perdu sans les 3 meilleurs</th><th class="n" colspan="2">Prédictions sur 399</th></tr>
+    <tr><th class="n">transparent</th><th class="n">boîte noire</th><th class="n">transparent</th><th class="n">boîte noire</th></tr></thead>
+    <tbody>
+     <tr><td>moins de 30</td><td class="n">94 %</td><td class="n">12 %</td><td class="n">54</td><td class="n">18</td></tr>
+     <tr><td>30 à 100</td><td class="n">21 %</td><td class="n">3 %</td><td class="n">14</td><td class="n">48</td></tr>
+     <tr><td>100 à 300</td><td class="n">8 %</td><td class="n">3 %</td><td class="n">94</td><td class="n">187</td></tr>
+     <tr><td>300 à 1 000</td><td class="n">4 %</td><td class="n">1 %</td><td class="n">206</td><td class="n">135</td></tr>
+     <tr><td>plus de 1 000</td><td class="n">3 %</td><td class="n">0 %</td><td class="n">31</td><td class="n">11</td></tr>
+    </tbody>
+   </table></div>
    <div class="legend"><span style="--c:var(--em)">transparent</span><span style="--c:var(--ink)">boîte noire</span><span style="--c:transparent;border-top:2px dashed var(--mute);padding-top:2px">pointillés : graphes synthétiques (densité)</span></div>
   </div>
   <figure>
@@ -542,45 +589,7 @@ const $=s=>document.querySelector(s);
 const fr=(x,d=2)=>x.toLocaleString('fr-FR',{minimumFractionDigits:d,maximumFractionDigits:d});
 const NS='http://www.w3.org/2000/svg';
 
-/* ---------- Hero: redundancy slider ---------- */
-const bins=[
- {lab:'moins de 30',nT:.94,nB:.12,cT:54,cB:18,draw:4},
- {lab:'30 à 100',nT:.21,nB:.03,cT:14,cB:48,draw:22},
- {lab:'100 à 300',nT:.08,nB:.03,cT:94,cB:187,draw:70},
- {lab:'300 à 1 000',nT:.04,nB:.01,cT:206,cB:135,draw:170},
- {lab:'plus de 1 000',nT:.03,nB:.00,cT:31,cB:11,draw:320}];
 let seed=7;const rnd=()=>(seed=seed*16807%2147483647)/2147483647;
-const hs=$('#heroSvg');
-function drawHero(){
- const W=hs.clientWidth,H=hs.clientHeight;if(!W||!H)return;
- const b=bins[+$('#neff').value];seed=11;
- const ux=Math.max(36,W*.07),mx=W-Math.max(36,W*.07),cy=H/2;
- const nF=Math.min(16,3+Math.round(b.draw/12)),nX=Math.min(22,3+Math.round(b.draw/9));
- const fx=ux+(mx-ux)*.33,xx=ux+(mx-ux)*.66,pad=34;
- const F=[...Array(nF)].map((_,i)=>({x:fx,y:nF==1?cy:pad+(H-2*pad)*i/(nF-1)}));
- const X=[...Array(nX)].map((_,i)=>({x:xx,y:nX==1?cy:pad+(H-2*pad)*i/(nX-1)}));
- const top=[[1,0],[Math.min(2,nF-1),Math.min(1,nX-1)],[Math.min(nF-1,3),Math.min(nX-1,2)]];
- let g='';
- for(let k=0;k<b.draw;k++){const f=F[Math.floor(rnd()*nF)],x=X[Math.floor(rnd()*nX)];
-  g+=`<path d="M${ux} ${cy} C${(ux+f.x)/2} ${cy} ${(ux+f.x)/2} ${f.y} ${f.x} ${f.y} S${(f.x+x.x)/2} ${x.y} ${x.x} ${x.y} S${(x.x+mx)/2} ${cy} ${mx} ${cy}" fill="none" stroke="var(--mute)" stroke-opacity="${Math.max(.12,.55-b.draw/700)}" stroke-width="1.2"/>`}
- for(const [i,j] of top){const f=F[i],x=X[j];
-  g+=`<path d="M${ux} ${cy} C${(ux+f.x)/2} ${cy} ${(ux+f.x)/2} ${f.y} ${f.x} ${f.y} S${(f.x+x.x)/2} ${x.y} ${x.x} ${x.y} S${(x.x+mx)/2} ${cy} ${mx} ${cy}" fill="none" stroke="var(--hot)" stroke-width="3.5"/>`}
- F.forEach(f=>g+=`<rect x="${f.x-9}" y="${f.y-6}" width="18" height="12" rx="3" fill="var(--ink)"/>`);
- X.forEach(x=>g+=`<circle cx="${x.x}" cy="${x.y}" r="5.5" fill="var(--bg)" stroke="var(--mute)" stroke-width="2"/>`);
- g+=`<circle cx="${ux}" cy="${cy}" r="22" fill="var(--em)"/><text x="${ux}" y="${cy+5}" text-anchor="middle" fill="#fff" font-weight="800" font-size="14" style="stroke:none">Vous</text>`;
- g+=`<rect x="${mx-26}" y="${cy-18}" width="52" height="36" rx="7" fill="var(--hot)"/><text x="${mx}" y="${cy+5}" text-anchor="middle" fill="#fff" font-weight="800" font-size="14" style="stroke:none">Film</text>`;
- if(W>520){g+=`<text x="${fx}" y="18" text-anchor="middle" font-size="13" fill="var(--mute)">films aimés</text><text x="${xx}" y="18" text-anchor="middle" font-size="13" fill="var(--mute)">intermédiaires</text>`}
- hs.innerHTML=g;
-}
-function heroRead(){const b=bins[+$('#neff').value];
- $('#neffLab').textContent=b.lab;
- $('#heroNec').textContent=Math.round(b.nT*100)+' %';
- $('#heroNecB').textContent=Math.round(b.nB*100)+' %';
- $('#heroCount').textContent=`${b.cT} prédictions du modèle transparent (sur 399) sont dans cette tranche ; ${b.cB} pour la boîte noire. Le dessin montre ${b.draw} chemins.`;
- drawHero()}
-$('#neff').addEventListener('input',heroRead);
-const roHero=new ResizeObserver(drawHero);roHero.observe(hs);heroRead();
-
 /* ---------- Model families ---------- */
 const fams=[
  {t:'Statistique',d:'Aucune lecture des chemins : tirer au hasard, ou recommander les films les plus aimés (popularité). Les références de base.',pic:'stat'},
@@ -601,14 +610,14 @@ const auc=[
  ['Boîte noire FastRP',[['LIKES seules',.841,'bk'],['Hétérogène',.848]]]];
 $('#aucRows').innerHTML=auc.map(([g,r])=>`<div class="grp">${g}</div>`+r.map(([l,v,c])=>`<span class="lab">${l}</span><div class="bar"><i class="${c||'gr'}" style="width:${(v-.4)/.6*100}%;${c?'':'opacity:.45'}"></i></div><span class="num">${fr(v,3)}</span>`).join('')).join('');
 
-/* ---------- Mini graph used for units & intervention ---------- */
+/* ---------- Mini graph used for units ---------- */
 const N={U:[40,120,'u','Vous'],F1:[150,45,'f','F1'],F2:[150,120,'f','F2'],F3:[150,195,'f','F3'],V1:[270,40,'v','user'],D:[270,95,'p','réal.'],V2:[270,150,'v','user'],G:[270,205,'g','genre'],M:[380,120,'m','Film']};
 const E=[['U','F1'],['U','F2'],['U','F3'],['F1','V1'],['F1','D'],['F2','V1'],['F2','V2'],['F3','G'],['F3','V2'],['V1','M'],['D','M'],['V2','M'],['G','M']];
 const key=(a,b)=>a+'-'+b;
-function mini(hiE,hiN,cut){
+function mini(hiE,hiN){
  let s='';
- for(const [a,b] of E){const [x1,y1]=N[a],[x2,y2]=N[b];const h=hiE.has(key(a,b)),c=cut&&cut.has(key(a,b));
-  s+=`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${h?'var(--hot)':'var(--mute)'}" stroke-width="${h?4:1.6}" ${c?'stroke-dasharray="4 5" stroke-opacity=".5"':''}/>`}
+ for(const [a,b] of E){const [x1,y1]=N[a],[x2,y2]=N[b];const h=hiE.has(key(a,b));
+  s+=`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${h?'var(--hot)':'var(--mute)'}" stroke-width="${h?4:1.6}"/>`}
  for(const [k,[x,y,t,l]] of Object.entries(N)){const h=hiN.has(k);
   if(t=='u')s+=`<circle cx="${x}" cy="${y}" r="20" fill="var(--em)"/><text x="${x}" y="${y+5}" text-anchor="middle" fill="#fff" font-weight="800" style="stroke:none">${l}</text>`;
   else if(t=='m')s+=`<rect x="${x-26}" y="${y-16}" width="52" height="32" rx="7" fill="var(--ink)"/><text x="${x}" y="${y+5}" text-anchor="middle" fill="var(--bg)" font-weight="800" style="stroke:none">${l}</text>`;
@@ -623,20 +632,6 @@ const units=[
  {t:'Faisceau',ex:'« Vous avez aimé F1, que 2 chemins relient à ce film. »',e:fais1,n:S(['F1']),edges:'des dizaines à centaines d\'arêtes',v:'Une phrase, beaucoup d\'arêtes : le bon compromis.'},
  {t:'Méta-chemin',ex:'« 137 utilisateurs ayant aimé 59 de vos films ont aussi aimé celui-ci. »',e:S(['U-F1','U-F2','U-F3','F1-V1','F2-V1','F2-V2','F3-V2','V1-M','V2-M']),n:S([]),edges:'≈ 1 000+ arêtes',v:'Toujours fidèle, mais ne sélectionne rien.'}];
 $('#units').innerHTML=units.map((u,i)=>`<figure class="box"><svg class="dia" viewBox="0 0 420 240" role="img" aria-label="${u.t} : ${u.ex}">${mini(u.e,u.n)}</svg><h3 style="margin-top:8px">${i+1}. ${u.t}</h3><p style="margin:0 0 6px"><i>${u.ex}</i></p><span class="tag">${u.edges}</span><p class="small mute" style="margin:0">${u.v}</p></figure>`).join('');
-
-/* ---------- Intervention demo ---------- */
-const states=[
- {v:90,cut:null,keep:null,t:'Le modèle voit tout le graphe : le film a un score élevé et entre dans le top 10.'},
- {v:28,cut:fais1,keep:null,t:'On a retiré le faisceau de F1. Le score chute fortement : le film sort du top 10. L\'explication est donc nécessaire.'},
- {v:72,cut:null,keep:fais1,t:'On n\'a gardé que le faisceau de F1, tous les autres chemins sont retirés. Le score tient : le film reste dans le top 10. L\'explication est donc suffisante.'}];
-const allE=S(E.map(([a,b])=>key(a,b)));
-function setState(i){
- ['#b0','#b1','#b2'].forEach((b,j)=>$(b).setAttribute('aria-pressed',j==i));
- const s=states[i];
- const cut=s.cut||(s.keep?S([...allE].filter(k=>!s.keep.has(k)&&k!=='U-F2'&&k!=='U-F3')):null);
- $('#interv').innerHTML=mini(fais1,S(['F1']),cut);
- $('#mt').style.width=s.v+'%';$('#mtv').textContent=s.v;$('#mtx').textContent=s.t}
-[0,1,2].forEach(i=>$('#b'+i).addEventListener('click',()=>setState(i)));setState(0);
 
 /* ---------- Two real examples ---------- */
 function example(svg,nPaths,anchorPaths,simple){
@@ -729,5 +724,6 @@ seed=3;let d='';for(let i=0;i<30;i++){const x=20+i*18;d+=`<circle cx="${x}" cy="
 $('#dots').innerHTML=d;
 }
 </script>
+<script type="module" src="explorateur.mjs"></script>
 </body>
 </html>

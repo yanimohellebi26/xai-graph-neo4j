@@ -5,6 +5,7 @@ __pycache__/
 .pytest_cache/
 .ipynb_checkpoints/
 data/cache/
+.travail/
 *.aux
 *.log
 *.out
