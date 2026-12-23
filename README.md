@@ -2,9 +2,14 @@
 
 [![CI](https://github.com/yanimohellebi26/xai-graph-neo4j/actions/workflows/ci.yml/badge.svg)](https://github.com/yanimohellebi26/xai-graph-neo4j/actions/workflows/ci.yml)
 
-**Démo en ligne : [xai-graph-neo4j.vercel.app](https://xai-graph-neo4j.vercel.app)** — page explicative
-du projet (démarche, modèles, explications, résultats), consultable sans rien installer.
-*Live page (in French): an illustrated walkthrough of the project.*
+**Démo en ligne : [xai-graph-neo4j.vercel.app](https://xai-graph-neo4j.vercel.app)**. On y choisit une vraie
+prédiction de l'étude, on retire ou on garde des chemins, et le score du modèle transparent est
+recalculé dans le navigateur. La démarche et les résultats suivent, sans rien installer.
+*Live page (in French): pick a real prediction, remove or keep paths, and watch the score recomputed
+in your browser.*
+
+Les quinze prédictions de la page sont exportées par `scripts/09_explorateur.py` ; pour l'ouvrir en local :
+`python -m http.server -d site`.
 
 > **In English — can a prediction be explained from the graph itself?**
 > Link prediction (“will this user like this movie?”) on a Neo4j Property Graph — MovieLens enriched
@@ -146,7 +151,7 @@ petit graphe aléatoire.
 
 ```bash
 pip install -r requirements.txt
-python -m pytest tests -q          # 32 tests, quelques secondes
+python -m pytest tests -q          # 35 tests, quelques secondes (Node pour celui de la page web)
 ```
 
 L'intégration continue ([.github/workflows/ci.yml](.github/workflows/ci.yml)) rejoue à chaque push
@@ -187,6 +192,7 @@ docker compose up -d neo4j                    # Neo4j Browser : http://127.0.0.1
 .venv\Scripts\python.exe scripts\06_verification_neo4j.py  # Cypher / GDS contre Python
 .venv\Scripts\python.exe scripts\07_analyse.py             # tableaux, figures, results\resume.json
 .venv\Scripts\python.exe scripts\08_regle_neo4j.py         # étape 8 : la règle vérifiée dans Neo4j
+.venv\Scripts\python.exe scripts\09_explorateur.py         # prédictions de la page web (site\explorateur.json)
 
 # 4. Rapport (tous les nombres et tableaux viennent de results\)
 .venv\Scripts\python.exe tools\make_report_tables.py
