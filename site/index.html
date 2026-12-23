@@ -3,28 +3,39 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Expliquer par le graphe</title>
+<title>Peut-on expliquer une recommandation de film à partir du graphe ?</title>
+<meta name="description" content="Retirez des chemins d'une vraie recommandation et regardez le score changer. Étude d'explicabilité sur un graphe Neo4j (MovieLens) : quand quelques chemins suffisent, quand il en faut des centaines.">
+<meta name="theme-color" content="#c9e8d9" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#06301f" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="canonical" href="https://xai-graph-neo4j.vercel.app/">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="fr_FR">
+<meta property="og:url" content="https://xai-graph-neo4j.vercel.app/">
+<meta property="og:title" content="Peut-on expliquer une recommandation de film à partir du graphe ?">
+<meta property="og:description" content="Retirez des chemins d'une vraie recommandation et regardez le score changer.">
+<meta property="og:image" content="https://xai-graph-neo4j.vercel.app/partage.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Les 1 122 chemins entre un utilisateur et American Beauty, trois en rose">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;700;800&display=swap" rel="stylesheet">
 <style>
-/* VOICE  explainer for a reader who has seen neither code nor report: plain words, every claim drawn
-   IDEA   a pharmacy-label box: the study cut into clear rectangles, each holding one graph drawing
-   PICTURE the user→film graph whose paths multiply with a redundancy slider; 3 pink paths drown in the crowd
-   COLOUR white, emerald (transparent model), black ink (black box), pale pink fields, deep pink = the explanation
-   TYPE   Schibsted Grotesk 800 titles, Schibsted Grotesk text
-   LAYOUT emerald title band over a full-width graph; below, one band per step, drawing beside its text */
+/* Vert = le modèle transparent, noir = la boîte noire, rose = l'explication. La couleur franche reste
+   aux petites surfaces ; l'en-tête et les fonds prennent des tons adoucis. */
 :root{color-scheme:light dark;
 --bg:light-dark(#ffffff,#04140d);--ink:light-dark(#0b0b0b,#e9f5ef);--mute:light-dark(#4a524e,#a6b8af);
---em:light-dark(#00a86b,#2fd394);--emd:light-dark(#007a4e,#6be3b4);--emf:light-dark(#00a86b,#063a26);
+--em:light-dark(#00a86b,#2fd394);--emd:light-dark(#007a4e,#6be3b4);--emf:light-dark(#c9e8d9,#06301f);
 --pk:light-dark(#ffd6e0,#3a1621);--hot:light-dark(#d6336c,#ff6b9a);--line:light-dark(#d9dedb,#1d3b2d);
---card:light-dark(#f4f8f6,#0a2018);--onem:light-dark(#ffffff,#e9f5ef)}
+--card:light-dark(#f4f8f6,#0a2018);--onem:light-dark(#0b0b0b,#e9f5ef)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html{scroll-padding-top:72px;scroll-behavior:smooth}
 body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.6 "Schibsted Grotesk",system-ui,sans-serif;overflow-x:clip}
 h1,h2,h3{font-weight:800;line-height:1.05;letter-spacing:-.02em;text-wrap:balance;margin:0}
-h1{font-size:clamp(34px,5.2vw,58px)}
+h1{font-size:clamp(32px,4.2vw,54px)}
 h2{font-size:clamp(28px,3.6vw,42px);margin-bottom:14px}
 h3{font-size:20px;letter-spacing:-.01em;line-height:1.2;margin-bottom:6px}
 p{margin:0 0 12px;max-width:68ch}
@@ -36,11 +47,11 @@ b{font-weight:700}
 .small{font-size:14px}
 .hero{background:var(--emf);color:var(--onem);padding-bottom:0}
 .hero .lead{color:var(--onem)}
-.hero-top{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:clamp(20px,4vw,56px);align-items:end}
-.kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 16px}
-.kpi{border-top:3px solid currentColor;padding-top:8px}
-.kpi strong{display:block;font-size:clamp(24px,2.8vw,34px);font-weight:800;line-height:1.1;white-space:nowrap}
-.kpi span{font-size:14px;line-height:1.3;display:block}
+.hero.band{padding-top:clamp(28px,4vw,56px)}
+.liens{display:flex;flex-wrap:wrap;gap:4px 26px;margin-top:14px;font-weight:700}
+.liens a{color:inherit;padding:10px 0;text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:5px;text-decoration-color:var(--em)}
+.liens a:hover{text-decoration-color:currentColor}
+a:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
 .stage{background:var(--bg);color:var(--ink);margin-top:clamp(24px,4vw,44px);border-radius:14px 14px 0 0;padding:clamp(14px,2.4vw,28px);display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:clamp(14px,2.6vw,36px)}
 .stage p{margin:0}
 .ex-gauche{display:flex;flex-direction:column}
@@ -82,7 +93,7 @@ b{font-weight:700}
 svg text{paint-order:stroke;stroke:var(--bg);stroke-width:4px;stroke-linejoin:round;font-family:"Schibsted Grotesk",system-ui,sans-serif}
 .range{width:100%;accent-color:var(--hot);height:44px}
 .ticks{display:flex;justify-content:space-between;font-size:13px;color:var(--mute);margin-top:-6px}
-.nav{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);display:flex;gap:4px;overflow-x:auto;padding:0 max(5vw,16px)}
+.nav{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);display:flex;gap:4px;overflow-x:auto;padding:0 calc(max(5vw,16px,(100vw - 1240px)/2) - 10px)}
 .nav a{flex:none;color:var(--ink);text-decoration:none;font-size:14px;font-weight:500;padding:12px 10px;border-bottom:3px solid transparent}
 .nav a:hover,.nav a:focus-visible{border-bottom-color:var(--em);outline:none}
 @media(max-width:900px){.nav{position:static}}
@@ -95,7 +106,7 @@ svg text{paint-order:stroke;stroke:var(--bg);stroke-width:4px;stroke-linejoin:ro
 .box{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:16px}
 .box p{font-size:15px}
 .tag{display:inline-block;font-size:13px;font-weight:700;padding:2px 9px;border-radius:99px;background:var(--pk);color:var(--ink);margin:0 4px 6px 0;white-space:nowrap}
-.tag.em{background:var(--em);color:#fff}
+.tag.em{background:var(--em);color:#04140d}
 .tag.bk{background:var(--ink);color:var(--bg)}
 .dia{width:100%;height:auto;display:block}
 .dia text{font-size:13px}
@@ -126,38 +137,45 @@ tr.win td{background:color-mix(in srgb,var(--em) 14%,transparent);font-weight:70
 .cons .box h3{display:flex;gap:10px;align-items:baseline}
 .ev{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
 .ev span{font-size:13px;border:1px solid var(--line);border-radius:6px;padding:3px 8px;background:var(--card)}
-.final{background:var(--ink);color:var(--bg)}
-.final .box{background:transparent;border-color:color-mix(in srgb,var(--bg) 30%,transparent)}
-.final h2,.final p{color:var(--bg)}
+.chapitres{border-bottom:1px solid var(--line)}
+.chap{border:0;border-top:1px solid var(--line);border-radius:0;padding:0;margin:0}
+.chap>summary{list-style:none;min-height:0;padding:20px max(5vw,16px)}
+.chap>summary::-webkit-details-marker{display:none}
+.chap>summary .wrap{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr) 20px;gap:6px 32px;align-items:center}
+.chap>summary h2{font-size:clamp(20px,1.9vw,26px);line-height:1.15;margin:0}
+.chap>summary p{margin:0;font-weight:500;line-height:1.45}
+.chap>summary .wrap::after{content:"";width:11px;height:11px;border:solid var(--hot);border-width:0 3px 3px 0;transform:rotate(45deg) translate(-3px,-3px);justify-self:end;transition:transform .2s}
+.chap[open]>summary .wrap::after{transform:rotate(225deg) translate(-3px,-3px)}
+.chap>summary:hover{background:var(--card)}
+.chap[open]>summary{background:var(--card)}
+.chap>.band{padding-block:clamp(24px,3.4vw,48px)}
+.chap-tete{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:4px 24px;padding-bottom:18px}
+.chap-tete h2{margin:0}
+.chap-tete button{font:inherit;font-weight:700;min-height:44px;padding:0;border:0;background:none;color:inherit;cursor:pointer;text-decoration:underline;text-decoration-color:var(--em);text-decoration-thickness:2px;text-underline-offset:5px}
 .quote{font-size:clamp(20px,2.2vw,26px);font-weight:700;line-height:1.35;max-width:46ch;margin:0 0 20px}
 .say{border-left:4px solid var(--hot);padding:6px 0 6px 14px;margin:10px 0;font-size:15px}
 details{border:1px solid var(--line);border-radius:10px;padding:10px 14px;margin-top:10px}
 summary{cursor:pointer;font-weight:700;min-height:28px}
 dl{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:8px 16px;margin:10px 0 0}
 dt{font-weight:700}dd{margin:0}
-footer{font-size:14px}
+footer{font-size:14px}a{color:inherit;text-underline-offset:3px}.serre th{white-space:normal}
 @media(max-width:1000px){.grid4{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media(max-width:820px){.hero-top,.stage,.two{grid-template-columns:minmax(0,1fr)}#exGraphe{height:460px}.grid3{grid-template-columns:minmax(0,1fr)}}
-@media(max-width:600px){.ex-tete{grid-template-columns:minmax(0,1fr)}#exGraphe{height:270px}.ex-lecture{order:-2;margin:0}.ex-jauge{order:-1;margin-bottom:6px}.ex-ligne{grid-template-columns:92px minmax(0,1fr);font-size:13px}.ex-ligne .seg button{font-size:13px}#exListe button{min-height:44px;align-items:center}#exPhrase{min-height:7.3em}.grid4,.grid2{grid-template-columns:minmax(0,1fr)}.fig{min-height:280px}table{font-size:13px}th,td{padding:6px 4px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flex;justify-content:space-between;gap:12px;border:0;padding:3px 0;text-align:right}.stack td::before{content:attr(data-l);text-align:left;color:var(--mute);font-weight:500}.rows{font-size:14px}dl{grid-template-columns:minmax(0,1fr)}}
-@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.ex-jauge i{transition:none}}
+@media(max-width:820px){.stage,.two{grid-template-columns:minmax(0,1fr)}#exGraphe{height:460px}.grid3{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.liens{gap:0 22px}.chap>summary{padding-block:16px}.chap>summary .wrap{grid-template-columns:minmax(0,1fr) 20px}.chap>summary p{grid-column:1;font-size:15px}.chap>summary .wrap::after{grid-column:2;grid-row:1/3}.ex-tete{grid-template-columns:minmax(0,1fr)}#exGraphe{height:270px}.ex-lecture{order:-2;margin:0}.ex-jauge{order:-1;margin-bottom:6px}.ex-ligne{grid-template-columns:92px minmax(0,1fr);font-size:13px}.ex-ligne .seg button{font-size:13px}#exListe button{min-height:44px;align-items:center}#exPhrase{min-height:7.3em}.grid4,.grid2{grid-template-columns:minmax(0,1fr)}.fig{min-height:280px}table{font-size:13px}th,td{padding:6px 4px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flex;justify-content:space-between;gap:12px;border:0;padding:3px 0;text-align:right}.stack td::before{content:attr(data-l);text-align:left;color:var(--mute);font-weight:500}.rows{font-size:14px}dl{grid-template-columns:minmax(0,1fr)}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.chap>summary .wrap::after{transition:none}.ex-jauge i{transition:none}}
 </style>
 </head>
 <body>
 
 <header class="band hero">
  <div class="wrap">
-  <div class="hero-top">
-   <div>
-    <h1>Peut-on expliquer une recommandation de film à partir du graphe&nbsp;?</h1>
-    <p class="lead" style="margin-top:16px">Oui, mais pas en montrant « les trois meilleurs chemins ». Quand des centaines de chemins relient l'utilisateur au film, il faut changer d'échelle : regrouper les chemins, choisir ce niveau d'après la redondance du graphe, puis le faire vérifier par le modèle.</p>
-   </div>
-   <div class="kpis">
-    <div class="kpi"><strong>28 863</strong><span>nœuds dans Neo4j (MovieLens enrichi)</span></div>
-    <div class="kpi"><strong>61 845</strong><span>explications évaluées sur le test</span></div>
-    <div class="kpi"><strong>57</strong><span>graphes synthétiques en plus</span></div>
-    <div class="kpi"><strong>4× moins</strong><span>d'arêtes que le résumé par un méta-chemin, pour la règle finale (364 et 240 contre 1 613 et 1 014)</span></div>
-   </div>
-  </div>
+  <h1>Peut-on expliquer une recommandation de film à partir du graphe&nbsp;?</h1>
+  <p class="lead" style="margin:16px 0 0">Oui, mais rarement avec trois chemins : quand des centaines relient l'utilisateur au film, il faut les montrer par faisceaux et faire vérifier ce choix par le modèle.</p>
+  <nav class="liens" aria-label="Code, rapport et notebook">
+     <a href="https://github.com/yanimohellebi26/xai-graph-neo4j">Code sur GitHub</a>
+     <a href="https://github.com/yanimohellebi26/xai-graph-neo4j/blob/main/rapport/rapport.pdf">Rapport (PDF, 52 pages)</a>
+     <a href="https://colab.research.google.com/github/yanimohellebi26/xai-graph-neo4j/blob/main/notebooks/XAI_Graph_Colab.ipynb">Notebook Colab</a>
+  </nav>
 
   <section class="stage" id="explorateur" data-etat="attente" aria-labelledby="exFilm">
    <div class="ex-gauche">
@@ -201,15 +219,44 @@ footer{font-size:14px}
 </header>
 
 <nav class="nav" aria-label="Sections">
- <a href="#graphe">Le graphe</a><a href="#temps">Le temps</a><a href="#modeles">Les 4 familles de modèles</a><a href="#unites">Expliquer</a><a href="#mesurer">Mesurer</a><a href="#movielens">Résultats</a><a href="#loi">La loi</a><a href="#structure">La structure</a><a href="#regle">La règle</a><a href="#consensus">Consensus</a><a href="#final">Résultat final</a><a href="#limites">Limites</a>
+ <a href="#explorateur">Explorateur</a><a href="#final">Résultat final</a><a href="#graphe">Le graphe</a><a href="#temps">Le temps</a><a href="#modeles">Les 4 familles de modèles</a><a href="#unites">Expliquer</a><a href="#mesurer">Mesurer</a><a href="#movielens">Résultats</a><a href="#loi">La loi</a><a href="#structure">La structure</a><a href="#regle">La règle</a><a href="#consensus">Consensus</a><a href="#limites">Limites</a>
 </nav>
 
 <main>
 
-<section class="band" id="graphe">
+<section class="band" id="final">
  <div class="wrap two">
   <div>
-   <h2>Étape 1–2 : un graphe de films dans Neo4j</h2>
+   <h2>Le résultat final</h2>
+   <p class="quote">On peut expliquer une prédiction par le graphe, à condition de ne pas fixer la taille de l'explication à l'avance.</p>
+   <p>La structure dit <b>où chercher</b> : si peu de chemins comptent (N<sub>eff</sub> faible), quelques chemins suffisent ; sinon, il faut parler en <b>faisceaux</b> (« vous avez aimé X, que 145 chemins relient à ce film »). Le modèle dit <b>quand s'arrêter</b>.</p>
+   <p>L'étude porte sur 28 863 nœuds dans Neo4j (MovieLens enrichi), 61 845 explications évaluées sur le test et 57 graphes synthétiques en plus.</p>
+  </div>
+  <div>
+   <div class="scroll"><table class="stack">
+    <thead><tr><th>Explication</th><th class="n">Réussite</th><th class="n">Arêtes</th><th class="n">Appels au modèle</th></tr></thead>
+    <tbody>
+     <tr><td>3 chemins</td><td class="n">14,3 % / 0 %</td><td class="n">8 / 8</td><td class="n">0</td></tr>
+     <tr><td>3 faisceaux</td><td class="n">88,2 % / 68,7 %</td><td class="n">312 / 163</td><td class="n">0</td></tr>
+     <tr><td>1 méta-chemin, qui ne sélectionne rien</td><td class="n">98,2 % / 100 %</td><td class="n">1 613 / 1 014</td><td class="n">0</td></tr>
+     <tr class="win"><td>Règle hybride</td><td class="n">100 % / 100 %</td><td class="n">364 / 240</td><td class="n">5 / 6</td></tr>
+    </tbody>
+   </table></div>
+   <p class="small mute" style="margin-top:8px">Modèle transparent / boîte noire. Réussite : le film sort du top 10 sans l'explication et y reste avec elle seule.</p>
+   <p>L'apport de la règle hybride est la <b>taille</b> et le <b>coût</b> : 4× moins d'arêtes que le résumé par un méta-chemin, et <b>5 à 6 appels</b> au modèle, contre 13 à 16 pour la règle guidée par le modèle.</p>
+   <p>Elle réussit pour toutes les prédictions de test de MovieLens, mais c'est attendu par construction : elle s'arrête sur le critère qui la note. L'oracle, qui connaît toutes les réponses, fait 100 % aussi.</p>
+  </div>
+ </div>
+</section>
+
+<div class="chapitres">
+<div class="band" style="padding-block:0"><div class="wrap chap-tete"><h2>L'étude, étape par étape</h2><button type="button" id="toutOuvrir">Tout ouvrir</button></div></div>
+
+<details class="chap" id="graphe">
+<summary><div class="wrap"><h2>Étapes 1 et 2 : un graphe de films dans Neo4j</h2><p>Les notes de MovieLens, enrichies des acteurs, des réalisateurs et des genres. Prédire, c'est deviner une relation LIKES qui manque.</p></div></summary>
+<div class="band">
+ <div class="wrap two">
+  <div>
    <p>Les données sont le jeu « Recommendations » de Neo4j : les notes de <b>MovieLens</b> enrichies des acteurs, réalisateurs et genres (TMDB). <b>671 utilisateurs</b>, <b>9 125 films</b>, <b>100 004 notes</b> de 1995 à 2016.</p>
    <p>La question posée au graphe : <b>« cet utilisateur va-t-il aimer ce film ? »</b> (note ≥ 4). On crée donc une relation dérivée <span class="tag">LIKES</span> pour chaque note ≥ 4 : 51 568 au total. Prédire, c'est deviner une arête <b>LIKES</b> qui n'existe pas encore.</p>
    <p>Un film est « recommandé » s'il entre dans les <b>dix premiers</b> de la liste de l'utilisateur. C'est cette décision qu'on cherche ensuite à expliquer.</p>
@@ -244,9 +291,12 @@ footer{font-size:14px}
    <figcaption>Le schéma du graphe. En rose, la seule relation utilisateur–film que lisent les modèles et les explications.</figcaption>
   </figure>
  </div>
-</section>
+</div>
+</details>
 
-<section class="band tint" id="temps">
+<details class="chap" id="temps">
+<summary><div class="wrap"><h2>Ne jamais tricher avec le futur</h2><p>Chaque utilisateur a son propre instant de prédiction, et le modèle ne voit que ce qui existait avant.</p></div></summary>
+<div class="band tint">
  <div class="wrap two">
   <figure>
    <svg class="dia" viewBox="0 0 560 300" role="img" aria-label="Chaque utilisateur a un instant de prédiction après 80 % de ses notes ; les utilisateurs sont rangés chronologiquement en apprentissage, validation, test">
@@ -268,17 +318,18 @@ footer{font-size:14px}
    <figcaption>Chaque utilisateur a son propre « maintenant ». Le modèle ne voit que le graphe tel qu'il était à cet instant, pour tout le monde.</figcaption>
   </figure>
   <div>
-   <h2>Ne jamais tricher avec le futur</h2>
    <p>Le piège classique : couper toutes les notes à une même date. Ici ça ne marche pas, car <b>411 des 671 utilisateurs</b> ont noté tous leurs films en moins d'une journée (durée médiane : 73 minutes). Avec une coupe globale, seuls <b>22 utilisateurs</b> auraient à la fois un passé et un futur.</p>
    <p>La solution adoptée : <b>un instant de prédiction par utilisateur</b>, placé après 80 % de ses notes. La prédiction est calculée sur l'<b>instantané G(t)</b>, le graphe qui ne contient que ce qui existait avant t. Les utilisateurs sont ensuite répartis chronologiquement : les plus anciens pour apprendre, les plus récents pour tester.</p>
    <p>Les notes IMDb et le box-office des films sont exclus : ce sont des chiffres mesurés après coup. Quatre requêtes de contrôle vérifient qu'aucune information future ne fuit : <b>zéro violation</b>.</p>
   </div>
  </div>
-</section>
+</div>
+</details>
 
-<section class="band" id="modeles">
+<details class="chap" id="modeles">
+<summary><div class="wrap"><h2>Étape 3 : quatre familles de modèles pour prédire</h2><p>Deux sont retenus, un modèle transparent et une boîte noire. En tête de liste, leur avance sur la popularité n'est pas toujours établie.</p></div></summary>
+<div class="band">
  <div class="wrap">
-  <h2>Étape 3 : quatre familles de modèles pour prédire</h2>
   <p class="lead">Pour savoir si une explication par le graphe est <b>fidèle</b>, il faut l'essayer sur un modèle dont on connaît le calcul et sur un modèle dont on ne le connaît pas. Onze prédicteurs ont été comparés, rangés ici en quatre familles.</p>
   <div class="grid4" style="margin-top:22px" id="fam"></div>
   <div class="two" style="margin-top:28px">
@@ -310,11 +361,13 @@ footer{font-size:14px}
    <p style="margin-top:10px">Le film aimé entre dans le top 10 pour 43 utilisateurs sur 133 avec le modèle transparent, contre 34 avec la simple popularité. <b>Pour le modèle transparent, aucun de ces trois écarts n'est établi</b> : les intervalles touchent ou contiennent zéro. Pour la boîte noire, l'avance est nette sur le MRR, à la limite sur le NDCG@10, et non établie sur le Hit@10.</p>
   </div>
  </div>
-</section>
+</div>
+</details>
 
-<section class="band pink" id="unites">
+<details class="chap" id="unites">
+<summary><div class="wrap"><h2>Étape 4 : quatre façons de dire « pourquoi »</h2><p>Un voisin, un chemin, un faisceau ou un méta-chemin : du plus fin au plus grossier.</p></div></summary>
+<div class="band pink">
  <div class="wrap">
-  <h2>Étape 4 : quatre façons de dire « pourquoi »</h2>
   <p class="lead">Une explication est un morceau du graphe. On peut le découper finement (une arête) ou grossièrement (une famille entière de chemins). Voici le même petit graphe, quatre fois, avec en rose ce que montre chaque type d'explication.</p>
   <div class="grid4" style="margin-top:20px" id="units"></div>
   <div class="grid2" style="margin-top:22px">
@@ -329,12 +382,14 @@ footer{font-size:14px}
   </div>
   <p class="small" style="margin-top:14px">Les explications s'écrivent aussi en <b>requêtes Cypher</b>. Les 399 prédictions de chaque modèle sont évaluées <b>en mémoire</b>, sur l'export du graphe, car c'est bien plus rapide. Le test « que se passe-t-il sans ces arêtes ? » existe aussi dans Neo4j sous forme de <b>transaction annulée</b> : on supprime, on recalcule, on annule. La règle finale y a été rejouée sur <b>20 prédictions du modèle transparent</b>, avec 20 choix identiques ; elle ne l'a pas été pour la boîte noire.</p>
  </div>
-</section>
+</div>
+</details>
 
-<section class="band" id="mesurer">
+<details class="chap" id="mesurer">
+<summary><div class="wrap"><h2>Étape 5 : une bonne explication se mesure en touchant au graphe</h2><p>On retire l'explication, puis on ne garde qu'elle, et on regarde si le film reste dans le top 10.</p></div></summary>
+<div class="band">
  <div class="wrap two">
   <div>
-   <h2>Étape 5 : une bonne explication se mesure en touchant au graphe</h2>
    <p>On ne demande pas si l'explication « a l'air juste ». On <b>modifie le graphe</b> et on regarde ce que fait le modèle.</p>
    <p>L'<a href="#explorateur">explorateur en tête de page</a> fait ces deux gestes, retirer l'explication ou ne garder qu'elle, sur quinze vraies prédictions.</p>
   </div>
@@ -347,11 +402,13 @@ footer{font-size:14px}
    </div>
   </div>
  </div>
-</section>
+</div>
+</details>
 
-<section class="band tint" id="movielens">
+<details class="chap" id="movielens">
+<summary><div class="wrap"><h2>Étape 6 : les résultats sur MovieLens</h2><p>Trois chemins sont rarement nécessaires. Trois faisceaux gardés seuls maintiennent la recommandation bien plus souvent que le hasard.</p></div></summary>
+<div class="band tint">
  <div class="wrap">
-  <h2>Étape 6 : les résultats sur MovieLens</h2>
   <p class="lead">Pour les 133 utilisateurs de test, on explique les trois premières recommandations de chaque modèle (399 prédictions par modèle), avec chaque stratégie et chaque taille. Une recommandation repose en médiane sur <b>1 223 chemins</b> (modèle transparent) et <b>707</b> (boîte noire).</p>
 
   <div class="grid2" style="margin-top:20px">
@@ -411,17 +468,18 @@ footer{font-size:14px}
    </div>
   </div>
  </div>
-</section>
+</div>
+</details>
 
-<section class="band" id="loi">
+<details class="chap" id="loi">
+<summary><div class="wrap"><h2>La loi de redondance</h2><p>Plus il y a de chemins, moins trois chemins comptent.</p></div></summary>
+<div class="band">
  <div class="wrap two">
   <div>
-   <h2>La loi de redondance</h2>
-   <p class="lead"><b>Plus il y a de chemins, moins trois chemins comptent.</b></p>
    <p>Sur MovieLens, la nécessité des 3 meilleurs chemins chute de <b>0,94</b> (moins de 30 chemins effectifs) à <b>0,03</b> (plus de 1 000). Corrélation avec log N<sub>eff</sub> : <b>−0,94</b> pour le modèle transparent.</p>
    <p>Sur les graphes synthétiques où seule la densité varie, la courbe suit une <b>loi de puissance</b> : nécessité ∝ N<sub>eff</sub><sup>−b</sup>, avec b = 0,40 (transparent, R² = 0,99) et b = 0,67 (boîte noire, R² = 0,90).</p>
    <p class="small mute">Sur les 57 graphes, la tendance reste (b = 0,42 et 0,67) mais l'ajustement est moins bon : à redondance égale, communautés et bruit comptent aussi. N<sub>eff</sub> est le meilleur indicateur, pas la seule cause.</p>
-   <div class="scroll"><table>
+   <div class="scroll"><table class="serre">
     <thead><tr><th rowspan="2">Chemins effectifs</th><th class="n" colspan="2">Effet perdu sans les 3 meilleurs</th><th class="n" colspan="2">Prédictions sur 399</th></tr>
     <tr><th class="n">transparent</th><th class="n">boîte noire</th><th class="n">transparent</th><th class="n">boîte noire</th></tr></thead>
     <tbody>
@@ -432,18 +490,20 @@ footer{font-size:14px}
      <tr><td>plus de 1 000</td><td class="n">3 %</td><td class="n">0 %</td><td class="n">31</td><td class="n">11</td></tr>
     </tbody>
    </table></div>
-   <div class="legend"><span style="--c:var(--em)">transparent</span><span style="--c:var(--ink)">boîte noire</span><span style="--c:transparent;border-top:2px dashed var(--mute);padding-top:2px">pointillés : graphes synthétiques (densité)</span></div>
   </div>
   <figure>
+   <div class="legend"><span style="--c:var(--em)">transparent</span><span style="--c:var(--ink)">boîte noire</span></div>
    <div class="fig" style="min-height:360px"><svg id="lawSvg" role="img" aria-label="Nécessité des 3 meilleurs chemins en fonction du nombre effectif de chemins, échelle log : décroissance nette"></svg></div>
    <figcaption>Nécessité des 3 meilleurs chemins selon N<sub>eff</sub> (échelle logarithmique). Traits pleins : MovieLens par tranche ; pointillés : graphes synthétiques, degré moyen de 8 à 80.</figcaption>
   </figure>
  </div>
-</section>
+</div>
+</details>
 
-<section class="band pink" id="structure">
+<details class="chap" id="structure">
+<summary><div class="wrap"><h2>Étape 7 : ce que la forme du graphe change</h2><p>Un graphe plus dense se prédit mieux, mais s'explique moins bien par quelques chemins.</p></div></summary>
+<div class="band pink">
  <div class="wrap">
-  <h2>Étape 7 : ce que la forme du graphe change</h2>
   <p class="lead">57 graphes synthétiques (un paramètre modifié à la fois, 3 graines chacun, 21 092 prédictions) et des versions modifiées de MovieLens. Les deux modèles sont réentraînés sur chaque graphe.</p>
   <div class="grid3" style="margin-top:18px" id="struct"></div>
   <div class="two" style="margin-top:22px">
@@ -459,11 +519,13 @@ footer{font-size:14px}
    </div>
   </div>
  </div>
-</section>
+</div>
+</details>
 
-<section class="band" id="regle">
+<details class="chap" id="regle">
+<summary><div class="wrap"><h2>Étape 8 : une règle qui choisit le bon niveau tout seule</h2><p>La structure choisit où commencer, le modèle décide où s'arrêter.</p></div></summary>
+<div class="band">
  <div class="wrap">
-  <h2>Étape 8 : une règle qui choisit le bon niveau tout seul</h2>
   <p class="lead">Aucune taille fixe ne convient. La règle range les explications de la plus fine à la plus agrégée, puis s'arrête à la <b>première qui est à la fois nécessaire et suffisante</b>.</p>
   <div class="ladder" style="margin:20px 0 8px" aria-label="Échelle des explications">
    <div class="st" style="background:var(--card);color:var(--em)"><span>1</span><span>2</span><span>3</span><span>5</span><span>7</span><b style="align-self:center;color:var(--ink);padding:0 6px">chemins</b></div>
@@ -512,38 +574,24 @@ footer{font-size:14px}
    </div>
   </div>
  </div>
-</section>
+</div>
+</details>
 
-<section class="band tint" id="consensus">
+<details class="chap" id="consensus">
+<summary><div class="wrap"><h2>Le consensus des expériences</h2><p>Six constats, chacun retrouvé dans plusieurs expériences indépendantes.</p></div></summary>
+<div class="band tint">
  <div class="wrap">
-  <h2>Le consensus : ce que toutes les expériences disent ensemble</h2>
   <p class="lead">Chaque constat ci-dessous a été retrouvé dans plusieurs expériences indépendantes : le graphe réel, les graphes synthétiques, MovieLens modifié, et cinq réentraînements avec des graines aléatoires différentes.</p>
   <div class="cons" style="margin-top:18px" id="cons"></div>
  </div>
-</section>
+</div>
+</details>
 
-<section class="band final" id="final">
+<details class="chap" id="limites">
+<summary><div class="wrap"><h2>Les limites, et un petit glossaire</h2><p>Un seul graphe réel, deux familles de modèles, et une compréhensibilité qui n'a pas été mesurée.</p></div></summary>
+<div class="band">
  <div class="wrap two">
   <div>
-   <h2>Le résultat final</h2>
-   <p class="quote">On peut expliquer une prédiction par le graphe, à condition de ne pas fixer la taille de l'explication à l'avance.</p>
-   <p>La structure dit <b>où chercher</b> : si peu de chemins comptent (N<sub>eff</sub> faible), quelques chemins suffisent ; sinon, il faut parler en <b>faisceaux</b> (« vous avez aimé X, que 145 chemins relient à ce film »). Le modèle dit <b>quand s'arrêter</b>.</p>
-   <p>L'apport de la règle hybride est la <b>taille</b> et le <b>coût</b> : <b>364 et 240 arêtes</b> en moyenne, contre 1 613 et 1 014 pour un méta-chemin fixe, et <b>5 à 6 appels</b> au modèle, contre 13 à 16 pour la règle guidée par le modèle.</p>
-   <p>Elle réussit pour toutes les prédictions de test de MovieLens, mais c'est attendu par construction : elle s'arrête sur le critère qui la note. L'oracle fait 100 %, un méta-chemin fixe 98,2 % et 100 %.</p>
-  </div>
-  <div class="grid2">
-   <div class="box"><h3>« 3 chemins »</h3><p>14,3 % de réussite (transparent)<br>0 % (boîte noire)</p></div>
-   <div class="box"><h3>« 3 faisceaux »</h3><p>88,2 % (transparent)<br>68,7 % (boîte noire)</p></div>
-   <div class="box"><h3>« 1 méta-chemin »</h3><p>98,2 % et 100 %, sans aucun appel<br>1 613 et 1 014 arêtes : ne sélectionne rien</p></div>
-   <div class="box" style="border-color:var(--em);border-width:2px"><h3>Règle hybride</h3><p>364 et 240 arêtes, 5 à 6 appels<br>100 % et 100 %, comme l'oracle</p></div>
-  </div>
- </div>
-</section>
-
-<section class="band" id="limites">
- <div class="wrap two">
-  <div>
-   <h2>Les limites, honnêtement</h2>
    <ul style="padding-left:20px;margin:0">
     <li><p><b>Un seul graphe réel</b>, petit (671 utilisateurs), un seul domaine.</p></li>
     <li><p><b>Peu de films différents</b> : les 399 prédictions expliquées ne portent que sur 88 films (transparent) et 52 (boîte noire), et les cinq plus fréquents en couvrent 47 % dans les deux cas.</p></li>
@@ -557,7 +605,7 @@ footer{font-size:14px}
    </ul>
   </div>
   <div>
-   <h2>Petit glossaire</h2>
+   <h3>Petit glossaire</h3>
    <dl>
     <dt>Chemin</dt><dd>vous → film aimé → intermédiaire (utilisateur, genre, acteur, réalisateur) → film recommandé.</dd>
     <dt>Faisceau</dt><dd>tous les chemins qui passent par un même film aimé.</dd>
@@ -573,13 +621,21 @@ footer{font-size:14px}
    </dl>
   </div>
  </div>
-</section>
+</div>
+</details>
+</div>
 
 </main>
 
 <footer class="band tint">
  <div class="wrap">
-  <p style="margin:0">Projet « Peut-on expliquer une prédiction à partir d'un graphe ? » — Université Paris Dauphine – PSL. Tous les chiffres viennent de <code>rapport/rapport.pdf</code> et de <code>results/</code> du dépôt.</p>
+  <p>Projet « Peut-on expliquer une prédiction à partir d'un graphe ? » de <a href="https://yanimohellebi.tech">Yani Mohellebi</a>, Université Paris Dauphine – PSL. Tous les chiffres viennent du rapport et du dossier <code>results/</code> du dépôt.</p>
+  <nav class="liens" aria-label="Code, rapport et notebook, en bas de page" style="margin:0 0 10px">
+     <a href="https://github.com/yanimohellebi26/xai-graph-neo4j">Code sur GitHub</a>
+     <a href="https://github.com/yanimohellebi26/xai-graph-neo4j/blob/main/rapport/rapport.pdf">Rapport (PDF, 52 pages)</a>
+     <a href="https://colab.research.google.com/github/yanimohellebi26/xai-graph-neo4j/blob/main/notebooks/XAI_Graph_Colab.ipynb">Notebook Colab</a>
+  </nav>
+  <p class="mute" style="margin:0">Données : MovieLens (GroupLens), enrichi par Neo4j avec TMDB.</p>
  </div>
 </footer>
 
@@ -722,6 +778,19 @@ $('#cons').innerHTML=cons.map((c,i)=>`<div class="box"><h3><span style="color:va
 /* timeline dots */
 seed=3;let d='';for(let i=0;i<30;i++){const x=20+i*18;d+=`<circle cx="${x}" cy="60" r="6" fill="${x<408?'var(--em)':'var(--hot)'}" ${x<408?'':'fill-opacity=".35" stroke="var(--hot)" stroke-width="2"'}/>`}
 $('#dots').innerHTML=d;
+
+/* espaces insécables : aucune ponctuation seule en début de ligne, aucun millier coupé */
+const mots=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);
+while(mots.nextNode()){const n=mots.currentNode;if(/SCRIPT|STYLE/.test(n.parentNode.tagName))continue;
+ const v=n.data.replace(/ (?=[:;?!»%])/g,'\u00a0').replace(/« /g,'«\u00a0').replace(/(\d) (?=\d{3}(?!\d))/g,'$1\u00a0');if(v!==n.data)n.data=v}
+
+/* une ancre ouvre le chapitre visé */
+const chaps=[...document.querySelectorAll('.chap')],tout=$('#toutOuvrir');
+const ouvre=h=>{const c=h.length>1&&document.getElementById(h.slice(1));if(c&&c.matches('.chap')){c.open=true;c.scrollIntoView()}};
+document.addEventListener('click',e=>{const a=e.target.closest('a[href^="#"]');if(a)ouvre(a.hash)});
+addEventListener('hashchange',()=>ouvre(location.hash));ouvre(location.hash);
+tout.addEventListener('click',()=>{const o=chaps.some(c=>!c.open);chaps.forEach(c=>c.open=o)});
+chaps.forEach(c=>c.addEventListener('toggle',()=>tout.textContent=chaps.every(c=>c.open)?'Tout refermer':'Tout ouvrir'));
 }
 </script>
 <script type="module" src="explorateur.mjs"></script>
