@@ -9,8 +9,11 @@
 <meta name="theme-color" content="#06301f" media="(prefers-color-scheme: dark)">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="canonical" href="https://xai-graph-neo4j.vercel.app/">
+<link rel="alternate" hreflang="fr" href="https://xai-graph-neo4j.vercel.app/">
+<link rel="alternate" hreflang="en" href="https://xai-graph-neo4j.vercel.app/en/">
 <meta property="og:type" content="website">
 <meta property="og:locale" content="fr_FR">
+<meta property="og:locale:alternate" content="en_US">
 <meta property="og:url" content="https://xai-graph-neo4j.vercel.app/">
 <meta property="og:title" content="Peut-on expliquer une recommandation de film à partir du graphe ?">
 <meta property="og:description" content="Retirez des chemins d'une vraie recommandation et regardez le score changer.">
@@ -22,153 +25,13 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;700;800&display=swap" rel="stylesheet">
-<style>
-/* Vert = le modèle transparent, noir = la boîte noire, rose = l'explication. La couleur franche reste
-   aux petites surfaces ; l'en-tête et les fonds prennent des tons adoucis. */
-:root{color-scheme:light dark;
---bg:light-dark(#ffffff,#04140d);--ink:light-dark(#0b0b0b,#e9f5ef);--mute:light-dark(#4a524e,#a6b8af);
---em:light-dark(#00a86b,#2fd394);--emd:light-dark(#007a4e,#6be3b4);--emf:light-dark(#c9e8d9,#06301f);
---pk:light-dark(#ffd6e0,#3a1621);--hot:light-dark(#d6336c,#ff6b9a);--line:light-dark(#d9dedb,#1d3b2d);
---card:light-dark(#f4f8f6,#0a2018);--onem:light-dark(#0b0b0b,#e9f5ef)}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
-*{box-sizing:border-box;min-width:0}
-html{scroll-padding-top:72px;scroll-behavior:smooth}
-body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.6 "Schibsted Grotesk",system-ui,sans-serif;overflow-x:clip}
-h1,h2,h3{font-weight:800;line-height:1.05;letter-spacing:-.02em;text-wrap:balance;margin:0}
-h1{font-size:clamp(32px,4.2vw,54px)}
-h2{font-size:clamp(28px,3.6vw,42px);margin-bottom:14px}
-h3{font-size:20px;letter-spacing:-.01em;line-height:1.2;margin-bottom:6px}
-p{margin:0 0 12px;max-width:68ch}
-b{font-weight:700}
-.band{padding-block:clamp(32px,5vw,72px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
-.wrap{max-width:1240px;margin:0 auto}
-.lead{font-size:clamp(18px,1.8vw,21px);line-height:1.45;max-width:60ch}
-.mute{color:var(--mute)}
-.small{font-size:14px}
-.hero{background:var(--emf);color:var(--onem);padding-bottom:0}
-.hero .lead{color:var(--onem)}
-.hero.band{padding-top:clamp(28px,4vw,56px)}
-.liens{display:flex;flex-wrap:wrap;gap:4px 26px;margin-top:14px;font-weight:700}
-.liens a{color:inherit;padding:10px 0;text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:5px;text-decoration-color:var(--em)}
-.liens a:hover{text-decoration-color:currentColor}
-a:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
-.stage{background:var(--bg);color:var(--ink);margin-top:clamp(24px,4vw,44px);border-radius:14px 14px 0 0;padding:clamp(14px,2.4vw,28px);display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:clamp(14px,2.6vw,36px)}
-.stage p{margin:0}
-.ex-gauche{display:flex;flex-direction:column}
-.ex-tete{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,280px);gap:10px 28px;align-items:end;margin-bottom:12px}
-.ex-tete h2{font-size:clamp(26px,3vw,38px);margin:0 0 4px}
-.ex-cas label{font-size:14px;font-weight:700}
-#exGraphe{width:100%;height:600px;display:block;touch-action:pan-y}
-.stage:not([data-etat=pret]) :is(#exGraphe,.ex-panneau,.ex-cas){visibility:hidden}
-.stage[data-etat=pret] #exAttente{display:none}
-.stage[data-etat=erreur] #exGraphe{display:none}
-.ex-panneau{display:flex;flex-direction:column;gap:12px}
-.ex-ligne{display:grid;grid-template-columns:104px minmax(0,1fr);gap:8px;align-items:center;font-size:14px;font-weight:700}
-.seg{display:flex;border:1.5px solid var(--ink);border-radius:9px;overflow:hidden}
-.seg button{flex:1 1 auto;font:inherit;font-size:14px;font-weight:700;min-height:44px;padding:6px 4px;border:0;border-left:1.5px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
-.seg button:first-child{border-left:0}
-.seg button:hover{background:var(--card)}
-.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
-.ex-action{border-color:var(--hot)}
-.ex-action button[aria-pressed=true]{background:var(--hot);color:var(--bg)}
-.seg button:focus-visible,#exListe button:focus-visible,summary:focus-visible{outline:3px solid var(--hot);outline-offset:-3px}
-.ex-lecture{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:6px}
-.ex-lecture strong{display:block;font-size:clamp(30px,3vw,40px);font-weight:800;line-height:1.1;white-space:nowrap}
-.ex-lecture .dehors{color:var(--hot)}
-.ex-jauge{height:16px;border-radius:4px;background:var(--line);position:relative}
-.ex-jauge i{position:absolute;inset:0 auto 0 0;background:var(--em);border-radius:4px;transition:width .42s cubic-bezier(.2,.7,.2,1)}
-.ex-jauge b{position:absolute;top:-4px;bottom:-4px;width:2px;background:var(--ink)}
-#exPhrase{font-size:15.5px;line-height:1.45;min-height:7.3em}
-.ex-titre{font-size:15px;margin:0}
-#exListe{list-style:none;margin:-6px 0 0;padding:0}
-#exListe button{width:100%;display:flex;justify-content:space-between;gap:12px;align-items:baseline;text-align:left;font:inherit;font-size:14px;line-height:1.3;padding:7px 8px 7px 12px;border:0;border-bottom:1px solid var(--line);border-left:4px solid transparent;background:none;color:var(--ink);cursor:pointer}
-#exListe button:hover{background:var(--card)}
-#exListe button[aria-pressed=true]{border-left-color:var(--hot);background:var(--pk)}
-#exListe small{white-space:nowrap;font-size:13px;color:var(--mute)}
-#exListe button[aria-pressed=true] small{color:inherit}
-.ex-note{grid-column:1/-1;margin:0;font-size:14.5px}
-.ex-note p{margin:8px 0}
-.fig{position:relative;min-height:340px}
-.fig>svg{position:absolute;inset:0;width:100%;height:100%}
-svg text{paint-order:stroke;stroke:var(--bg);stroke-width:4px;stroke-linejoin:round;font-family:"Schibsted Grotesk",system-ui,sans-serif}
-.range{width:100%;accent-color:var(--hot);height:44px}
-.ticks{display:flex;justify-content:space-between;font-size:13px;color:var(--mute);margin-top:-6px}
-.nav{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);display:flex;gap:4px;overflow-x:auto;padding:0 calc(max(5vw,16px,(100vw - 1240px)/2) - 10px)}
-.nav a{flex:none;color:var(--ink);text-decoration:none;font-size:14px;font-weight:500;padding:12px 10px;border-bottom:3px solid transparent}
-.nav a:hover,.nav a:focus-visible{border-bottom-color:var(--em);outline:none}
-@media(max-width:900px){.nav{position:static}}
-.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:clamp(20px,4vw,56px);align-items:start}
-.pink{background:var(--pk)}
-.tint{background:var(--card)}
-.grid4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
-.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
-.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
-.box{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:16px}
-.box p{font-size:15px}
-.tag{display:inline-block;font-size:13px;font-weight:700;padding:2px 9px;border-radius:99px;background:var(--pk);color:var(--ink);margin:0 4px 6px 0;white-space:nowrap}
-.tag.em{background:var(--em);color:#04140d}
-.tag.bk{background:var(--ink);color:var(--bg)}
-.dia{width:100%;height:auto;display:block}
-.dia text{font-size:13px}
-figure{margin:0}
-figcaption{font-size:14px;color:var(--mute);margin-top:8px}
-.rows{display:grid;grid-template-columns:max-content minmax(0,1fr) max-content;gap:6px 12px;align-items:center;font-size:15px}
-.rows .lab{white-space:nowrap}
-.bar{height:18px;border-radius:3px;background:var(--line);position:relative;overflow:hidden}
-.bar i{position:absolute;inset:0 auto 0 0;background:var(--em);border-radius:3px}
-.bar i.bk{background:var(--ink)}
-.bar i.hot{background:var(--hot)}
-.bar i.gr{background:var(--mute)}
-.num{text-align:right;white-space:nowrap;font-weight:700}
-.grp{grid-column:1/-1;font-size:13px;font-weight:700;color:var(--mute);margin-top:8px}
-.legend{display:flex;flex-wrap:wrap;gap:14px;font-size:14px;margin:6px 0 12px}
-.legend span::before{content:"";display:inline-block;width:12px;height:12px;border-radius:3px;background:var(--c);margin-right:6px;vertical-align:-1px}
-.ladder{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
-.ladder .st{display:flex;gap:4px;flex-wrap:wrap;padding:10px;border-radius:10px}
-.ladder .st span{width:34px;height:34px;border-radius:7px;display:grid;place-items:center;font-weight:800;font-size:14px;background:var(--bg);border:2px solid currentColor}
-.arrow{font-size:24px;font-weight:800;color:var(--mute)}
-table{border-collapse:collapse;width:100%;font-size:15px}
-th,td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
-th{font-size:13px;color:var(--mute);font-weight:700}
-td.n,th.n{text-align:right;white-space:nowrap}
-tr.win td{background:color-mix(in srgb,var(--em) 14%,transparent);font-weight:700}
-.scroll{overflow-x:auto}
-.cons{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr));gap:14px}
-.cons .box h3{display:flex;gap:10px;align-items:baseline}
-.ev{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
-.ev span{font-size:13px;border:1px solid var(--line);border-radius:6px;padding:3px 8px;background:var(--card)}
-.chapitres{border-bottom:1px solid var(--line)}
-.chap{border:0;border-top:1px solid var(--line);border-radius:0;padding:0;margin:0}
-.chap>summary{list-style:none;min-height:0;padding:20px max(5vw,16px)}
-.chap>summary::-webkit-details-marker{display:none}
-.chap>summary .wrap{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr) 20px;gap:6px 32px;align-items:center}
-.chap>summary h2{font-size:clamp(20px,1.9vw,26px);line-height:1.15;margin:0}
-.chap>summary p{margin:0;font-weight:500;line-height:1.45}
-.chap>summary .wrap::after{content:"";width:11px;height:11px;border:solid var(--hot);border-width:0 3px 3px 0;transform:rotate(45deg) translate(-3px,-3px);justify-self:end;transition:transform .2s}
-.chap[open]>summary .wrap::after{transform:rotate(225deg) translate(-3px,-3px)}
-.chap>summary:hover{background:var(--card)}
-.chap[open]>summary{background:var(--card)}
-.chap>.band{padding-block:clamp(24px,3.4vw,48px)}
-.chap-tete{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:4px 24px;padding-bottom:18px}
-.chap-tete h2{margin:0}
-.chap-tete button{font:inherit;font-weight:700;min-height:44px;padding:0;border:0;background:none;color:inherit;cursor:pointer;text-decoration:underline;text-decoration-color:var(--em);text-decoration-thickness:2px;text-underline-offset:5px}
-.quote{font-size:clamp(20px,2.2vw,26px);font-weight:700;line-height:1.35;max-width:46ch;margin:0 0 20px}
-.say{border-left:4px solid var(--hot);padding:6px 0 6px 14px;margin:10px 0;font-size:15px}
-details{border:1px solid var(--line);border-radius:10px;padding:10px 14px;margin-top:10px}
-summary{cursor:pointer;font-weight:700;min-height:28px}
-dl{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:8px 16px;margin:10px 0 0}
-dt{font-weight:700}dd{margin:0}
-footer{font-size:14px}a{color:inherit;text-underline-offset:3px}.serre th{white-space:normal}
-@media(max-width:1000px){.grid4{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media(max-width:820px){.stage,.two{grid-template-columns:minmax(0,1fr)}#exGraphe{height:460px}.grid3{grid-template-columns:minmax(0,1fr)}}
-@media(max-width:600px){.liens{gap:0 22px}.chap>summary{padding-block:16px}.chap>summary .wrap{grid-template-columns:minmax(0,1fr) 20px}.chap>summary p{grid-column:1;font-size:15px}.chap>summary .wrap::after{grid-column:2;grid-row:1/3}.ex-tete{grid-template-columns:minmax(0,1fr)}#exGraphe{height:270px}.ex-lecture{order:-2;margin:0}.ex-jauge{order:-1;margin-bottom:6px}.ex-ligne{grid-template-columns:92px minmax(0,1fr);font-size:13px}.ex-ligne .seg button{font-size:13px}#exListe button{min-height:44px;align-items:center}#exPhrase{min-height:7.3em}.grid4,.grid2{grid-template-columns:minmax(0,1fr)}.fig{min-height:280px}table{font-size:13px}th,td{padding:6px 4px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flex;justify-content:space-between;gap:12px;border:0;padding:3px 0;text-align:right}.stack td::before{content:attr(data-l);text-align:left;color:var(--mute);font-weight:500}.rows{font-size:14px}dl{grid-template-columns:minmax(0,1fr)}}
-@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.chap>summary .wrap::after{transition:none}.ex-jauge i{transition:none}}
-</style>
+<link rel="stylesheet" href="style.css">
 </head>
 <body>
 
 <header class="band hero">
  <div class="wrap">
+  <a class="langue" href="en/" hreflang="en" lang="en">English</a>
   <h1>Peut-on expliquer une recommandation de film à partir du graphe&nbsp;?</h1>
   <p class="lead" style="margin:16px 0 0">Oui, mais rarement avec trois chemins : quand des centaines relient l'utilisateur au film, il faut les montrer par faisceaux et faire vérifier ce choix par le modèle.</p>
   <nav class="liens" aria-label="Code, rapport et notebook">
@@ -177,7 +40,7 @@ footer{font-size:14px}a{color:inherit;text-underline-offset:3px}.serre th{white-
      <a href="https://colab.research.google.com/github/yanimohellebi26/xai-graph-neo4j/blob/main/notebooks/XAI_Graph_Colab.ipynb">Notebook Colab</a>
   </nav>
 
-  <section class="stage" id="explorateur" data-etat="attente" aria-labelledby="exFilm">
+  <section class="stage" id="explorateur" data-etat="attente" data-visite="1" aria-labelledby="exFilm">
    <div class="ex-gauche">
     <div class="ex-tete">
      <div>
@@ -195,6 +58,12 @@ footer{font-size:14px}a{color:inherit;text-underline-offset:3px}.serre th{white-
     <p id="exAttente" class="small" role="status">Chargement des prédictions…</p>
    </div>
    <div class="ex-panneau">
+    <div class="visite" role="group" aria-label="Visite guidée en trois étapes">
+     <ol><li><button type="button" data-etape="1" aria-current="step">1. La prédiction</button></li><li><button type="button" data-etape="2">2. Ses chemins</button></li><li><button type="button" data-etape="3">3. Sans eux</button></li></ol>
+     <p id="visTexte" aria-live="polite"></p>
+     <button type="button" class="vis-suite" id="visSuite">Voir les chemins</button>
+     <button type="button" class="vis-lien" id="visLibre">Passer la visite</button>
+    </div>
     <div class="ex-ligne"><span id="exL1">Expliquer par</span><div class="seg" role="group" aria-labelledby="exL1">
      <button type="button" data-unite="chemins" aria-pressed="true">Chemins</button><button type="button" data-unite="faisceaux" aria-pressed="false">Faisceaux</button><button type="button" data-unite="familles" aria-pressed="false">Familles</button></div></div>
     <div class="ex-ligne"><span id="exL2">Combien</span><div class="seg" role="group" aria-labelledby="exL2" id="exCombien"></div></div>
@@ -209,6 +78,7 @@ footer{font-size:14px}a{color:inherit;text-underline-offset:3px}.serre th{white-
     <p id="exPhrase" aria-live="polite"></p>
     <h3 class="ex-titre">Les plus liés au film</h3>
     <ul id="exListe"></ul>
+    <button type="button" class="vis-lien" id="visReprise">Revoir la visite guidée</button>
    </div>
    <details class="ex-note"><summary>D'où viennent ces nombres</summary>
     <p>Quinze prédictions de test du modèle transparent, choisies par un script pour couvrir toute la gamme de redondance. Votre navigateur refait le calcul du modèle à chaque geste, et un test vérifie qu'il trouve le score de Python à un millionième près. Le rang demande de noter tous les films : il est repris des résultats de l'étude, et reste vide pour les choix qu'elle n'a pas mesurés.</p>
@@ -639,160 +509,7 @@ footer{font-size:14px}a{color:inherit;text-underline-offset:3px}.serre th{white-
  </div>
 </footer>
 
-<script>
-{
-const $=s=>document.querySelector(s);
-const fr=(x,d=2)=>x.toLocaleString('fr-FR',{minimumFractionDigits:d,maximumFractionDigits:d});
-const NS='http://www.w3.org/2000/svg';
-
-let seed=7;const rnd=()=>(seed=seed*16807%2147483647)/2147483647;
-/* ---------- Model families ---------- */
-const fams=[
- {t:'Statistique',d:'Aucune lecture des chemins : tirer au hasard, ou recommander les films les plus aimés (popularité). Les références de base.',pic:'stat'},
- {t:'Heuristiques de graphe',d:'Compter les chemins u → film aimé → intermédiaire → m, en pénalisant plus ou moins les hubs (comptage, Adamic-Adar, racine, marche aléatoire). Rien n\'est appris.',pic:'heur'},
- {t:'Machine learning transparent',d:'Les mêmes chemins, triés en 5 familles (collaboratif, genre, acteur, réalisateur, mixte), pondérées par une régression logistique. Chaque chemin a une contribution exacte : c\'est la vérité terrain. Calculable en Cypher.',pic:'ml',tag:'em'},
- {t:'Boîte noire à plongements',d:'FastRP (comme dans Neo4j GDS) donne un vecteur à chaque nœud en propageant des vecteurs aléatoires ; une régression logistique lit le produit utilisateur × film. Aucune décomposition simple en chemins.',pic:'bb',tag:'bk'}];
-const famPic={
- stat:`<rect x="20" y="70" width="22" height="30" fill="var(--mute)"/><rect x="50" y="40" width="22" height="60" fill="var(--mute)"/><rect x="80" y="20" width="22" height="80" fill="var(--hot)"/><rect x="110" y="55" width="22" height="45" fill="var(--mute)"/><text x="150" y="40" font-size="12" fill="currentColor">films</text><text x="150" y="56" font-size="12" fill="currentColor">populaires</text>`,
- heur:`<circle cx="22" cy="60" r="11" fill="var(--em)"/><rect x="70" y="20" width="18" height="12" rx="3" fill="var(--ink)"/><rect x="70" y="88" width="18" height="12" rx="3" fill="var(--ink)"/><circle cx="135" cy="26" r="6" fill="none" stroke="var(--mute)" stroke-width="2"/><circle cx="135" cy="94" r="6" fill="none" stroke="var(--mute)" stroke-width="2"/><rect x="180" y="52" width="22" height="16" rx="4" fill="var(--hot)"/><path d="M33 56 L70 26 M33 64 L70 94 M88 26 L129 26 M88 94 L129 94 M88 26 L129 94 M141 26 L180 58 M141 94 L180 62" stroke="currentColor" stroke-width="1.6" fill="none"/>`,
- ml:`<circle cx="22" cy="60" r="11" fill="var(--em)"/><rect x="180" y="52" width="22" height="16" rx="4" fill="var(--hot)"/><path d="M33 60 C80 10 130 10 180 58" stroke="var(--em)" stroke-width="6" fill="none"/><path d="M33 60 C80 60 130 60 180 60" stroke="var(--em)" stroke-width="3" fill="none"/><path d="M33 62 C80 110 130 110 180 64" stroke="var(--em)" stroke-width="1.5" fill="none"/><text x="104" y="12" font-size="12" text-anchor="middle" fill="currentColor">β collab.</text><text x="104" y="116" font-size="12" text-anchor="middle" fill="currentColor">β genre</text>`,
- bb:`<circle cx="22" cy="60" r="11" fill="var(--em)"/><rect x="180" y="52" width="22" height="16" rx="4" fill="var(--hot)"/><rect x="66" y="22" width="84" height="76" rx="10" fill="var(--ink)"/><g fill="var(--bg)">${[0,1,2,3].map(i=>[0,1,2,3].map(j=>`<rect x="${76+i*17}" y="${32+j*15}" width="11" height="9" rx="2" opacity="${.3+((i*7+j*3)%5)/7}"/>`).join('')).join('')}</g><path d="M33 60 L66 60 M150 60 L180 60" stroke="currentColor" stroke-width="2"/>`};
-$('#fam').innerHTML=fams.map(f=>`<div class="box"><svg class="dia" viewBox="0 0 220 120" role="img" aria-label="${f.t}" style="margin-bottom:10px">${famPic[f.pic]}</svg><h3>${f.t}</h3>${f.tag?`<span class="tag ${f.tag}">${f.tag=='em'?'retenu : « transparent »':'retenu : « boîte noire »'}</span>`:''}<p style="margin:0">${f.d}</p></div>`).join('');
-
-const auc=[
- ['Statistique',[['Hasard',.499],['Popularité',.779]]],
- ['Heuristiques de graphe',[['Comptage',.785],['Adamic-Adar',.803],['Racine',.823],['Marche aléatoire',.851]]],
- ['ML transparent (chemins appris)',[['Adamic-Adar',.835],['Racine',.854],['Marche aléatoire',.866,'em']]],
- ['Boîte noire FastRP',[['LIKES seules',.841,'bk'],['Hétérogène',.848]]]];
-$('#aucRows').innerHTML=auc.map(([g,r])=>`<div class="grp">${g}</div>`+r.map(([l,v,c])=>`<span class="lab">${l}</span><div class="bar"><i class="${c||'gr'}" style="width:${(v-.4)/.6*100}%;${c?'':'opacity:.45'}"></i></div><span class="num">${fr(v,3)}</span>`).join('')).join('');
-
-/* ---------- Mini graph used for units ---------- */
-const N={U:[40,120,'u','Vous'],F1:[150,45,'f','F1'],F2:[150,120,'f','F2'],F3:[150,195,'f','F3'],V1:[270,40,'v','user'],D:[270,95,'p','réal.'],V2:[270,150,'v','user'],G:[270,205,'g','genre'],M:[380,120,'m','Film']};
-const E=[['U','F1'],['U','F2'],['U','F3'],['F1','V1'],['F1','D'],['F2','V1'],['F2','V2'],['F3','G'],['F3','V2'],['V1','M'],['D','M'],['V2','M'],['G','M']];
-const key=(a,b)=>a+'-'+b;
-function mini(hiE,hiN){
- let s='';
- for(const [a,b] of E){const [x1,y1]=N[a],[x2,y2]=N[b];const h=hiE.has(key(a,b));
-  s+=`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${h?'var(--hot)':'var(--mute)'}" stroke-width="${h?4:1.6}"/>`}
- for(const [k,[x,y,t,l]] of Object.entries(N)){const h=hiN.has(k);
-  if(t=='u')s+=`<circle cx="${x}" cy="${y}" r="20" fill="var(--em)"/><text x="${x}" y="${y+5}" text-anchor="middle" fill="#fff" font-weight="800" style="stroke:none">${l}</text>`;
-  else if(t=='m')s+=`<rect x="${x-26}" y="${y-16}" width="52" height="32" rx="7" fill="var(--ink)"/><text x="${x}" y="${y+5}" text-anchor="middle" fill="var(--bg)" font-weight="800" style="stroke:none">${l}</text>`;
-  else if(t=='f')s+=`<rect x="${x-17}" y="${y-12}" width="34" height="24" rx="5" fill="${h?'var(--hot)':'var(--ink)'}"/><text x="${x}" y="${y+5}" text-anchor="middle" fill="${h?'#fff':'var(--bg)'}" font-weight="700" style="stroke:none">${l}</text>`;
-  else s+=`<circle cx="${x}" cy="${y}" r="9" fill="${t=='g'?'var(--pk)':'var(--bg)'}" stroke="${h?'var(--hot)':'var(--mute)'}" stroke-width="2.5"/><text x="${x+14}" y="${y+5}" fill="currentColor" font-size="13">${l}</text>`}
- return s}
-const S=a=>new Set(a);
-const fais1=S(['U-F1','F1-V1','F1-D','V1-M','D-M']);
-const units=[
- {t:'Voisin',ex:'« Vous avez aimé F1. »',e:S(['U-F1']),n:S(['F1']),edges:'1 arête',v:'Lisible, mais ne forme aucun chemin complet.'},
- {t:'Chemin',ex:'« Vous avez aimé F1, du même réalisateur. »',e:S(['U-F1','F1-D','D-M']),n:S(['F1']),edges:'3 arêtes',v:'Concret, mais noyé s\'il en existe des centaines.'},
- {t:'Faisceau',ex:'« Vous avez aimé F1, que 2 chemins relient à ce film. »',e:fais1,n:S(['F1']),edges:'des dizaines à centaines d\'arêtes',v:'Une phrase, beaucoup d\'arêtes : le bon compromis.'},
- {t:'Méta-chemin',ex:'« 137 utilisateurs ayant aimé 59 de vos films ont aussi aimé celui-ci. »',e:S(['U-F1','U-F2','U-F3','F1-V1','F2-V1','F2-V2','F3-V2','V1-M','V2-M']),n:S([]),edges:'≈ 1 000+ arêtes',v:'Toujours fidèle, mais ne sélectionne rien.'}];
-$('#units').innerHTML=units.map((u,i)=>`<figure class="box"><svg class="dia" viewBox="0 0 420 240" role="img" aria-label="${u.t} : ${u.ex}">${mini(u.e,u.n)}</svg><h3 style="margin-top:8px">${i+1}. ${u.t}</h3><p style="margin:0 0 6px"><i>${u.ex}</i></p><span class="tag">${u.edges}</span><p class="small mute" style="margin:0">${u.v}</p></figure>`).join('');
-
-/* ---------- Two real examples ---------- */
-function example(svg,nPaths,anchorPaths,simple){
- seed=simple?5:9;
- const ux=34,mx=366,cy=120,nF=simple?3:14,nX=simple?5:18;
- const F=[...Array(nF)].map((_,i)=>[150,nF==1?cy:24+192*i/(nF-1)]);
- const X=[...Array(nX)].map((_,i)=>[260,nX==1?cy:20+200*i/(nX-1)]);
- const path=(f,x,st,w,o)=>`<path d="M${ux} ${cy} Q${(ux+f[0])/2} ${f[1]} ${f[0]} ${f[1]} T${x[0]} ${x[1]} Q${(x[0]+mx)/2} ${x[1]} ${mx} ${cy}" fill="none" stroke="${st}" stroke-width="${w}" stroke-opacity="${o}"/>`;
- let g='';
- for(let k=0;k<nPaths;k++)g+=path(F[Math.floor(rnd()*nF)],X[Math.floor(rnd()*nX)],'var(--mute)',1,simple?.6:.18);
- if(!simple){const a=F[4];for(let k=0;k<anchorPaths;k++)g+=path(a,X[Math.floor(rnd()*nX)],'var(--em)',1.4,.5)}
- g+=path(F[0],X[1],'var(--hot)',3.5,1)+path(F[simple?0:1],X[simple?2:3],'var(--hot)',3.5,1)+path(F[simple?1:2],X[simple?3:5],'var(--hot)',3.5,1);
- F.forEach(f=>g+=`<rect x="${f[0]-8}" y="${f[1]-5}" width="16" height="10" rx="2" fill="var(--ink)"/>`);
- X.forEach(x=>g+=`<circle cx="${x[0]}" cy="${x[1]}" r="4" fill="var(--bg)" stroke="var(--mute)" stroke-width="1.6"/>`);
- g+=`<circle cx="${ux}" cy="${cy}" r="16" fill="var(--em)"/><rect x="${mx-20}" y="${cy-13}" width="40" height="26" rx="6" fill="var(--hot)"/>`;
- if(!simple)g+=`<text x="150" y="${F[4][1]-10}" text-anchor="middle" font-size="12" fill="var(--emd)" font-weight="700">Fight Club</text>`;
- else g+=`<text x="150" y="${F[0][1]-12}" text-anchor="middle" font-size="12" fill="currentColor" font-weight="700">Music and Lyrics</text>`;
- svg.innerHTML=g}
-example($('#exSimple'),9,0,true);example($('#exRed'),260,40,false);
-
-/* ---------- Necessity / sufficiency rows ---------- */
-const ns=[['3 chemins au hasard',[.05,.08],[.03,.28]],['3 meilleurs chemins',[.18,.98],[.03,.29]],['3 voisins',[.23,0],[.04,.13]],['3 faisceaux',[.79,1.63],[.28,.81]],['1 méta-chemin',[.98,1.16],[.99,1.03]]];
-const cap=1.2,w=v=>Math.max(0,Math.min(v,cap))/cap*100;
-$('#nsRows').innerHTML=ns.map(([l,t,b])=>`<div class="grp" style="color:var(--ink);font-size:15px">${l}</div>`+
- [['nécessité',0],['suffisance',1]].map(([m,i])=>`<span class="lab small">${m}</span><div style="display:grid;gap:3px"><div class="bar" style="height:12px"><i style="width:${w(t[i])}%"></i></div><div class="bar" style="height:12px"><i class="bk" style="width:${w(b[i])}%"></i></div></div><span class="num small">${fr(t[i])}<br><span style="font-weight:500">${fr(b[i])}</span></span>`).join('')).join('');
-
-/* ---------- Bundles against chance ---------- */
-const ctrl=[['Modèle transparent'],['3 faisceaux choisis','312','99 % [97 ; 100]','89 % [84 ; 93]','88 % [83 ; 93]','26 % [20 ; 33]',1],['3 faisceaux au hasard','148','57 % [53 ; 62]','46 % [41 ; 51]','37 % [32 ; 42]','7 % [4 ; 10]'],['Chemins au hasard, même taille','312','91 % [88 ; 93]','12 % [8 ; 16]','12 % [8 ; 16]','10 % [7 ; 14]'],
- ['Boîte noire FastRP'],['3 faisceaux choisis','163','97 % [94 ; 99]','70 % [64 ; 75]','69 % [63 ; 74]','3 % [1 ; 5]',1],['3 faisceaux au hasard','99','69 % [65 ; 73]','32 % [28 ; 37]','30 % [25 ; 34]','2 % [0 ; 3]'],['Chemins au hasard, même taille','163','88 % [85 ; 91]','15 % [11 ; 20]','15 % [10 ; 20]','3 % [1 ; 6]']];
-$('#ctrlTab').innerHTML=ctrl.map(r=>r.length==1?`<tr><th colspan="6">${r[0]}</th></tr>`:`<tr class="${r[6]?'win':''}"><td>${r[0]}</td>${r.slice(1,6).map(c=>`<td class="n">${c}</td>`).join('')}</tr>`).join('');
-
-/* ---------- Redundancy law chart ---------- */
-const law={mlT:[[15,.94],[55,.21],[175,.08],[550,.04],[1800,.03]],mlB:[[15,.12],[55,.03],[175,.03],[550,.01],[1800,0.004]],
- syT:[[11,.38],[23,.27],[70,.15],[319,.09],[1511,.05]],syB:[[11,.32],[23,.14],[70,.03],[319,.01],[1511,.01]]};
-const ls=$('#lawSvg');
-function drawLaw(){
- const W=ls.clientWidth,H=ls.clientHeight;if(!W||!H)return;
- const m={l:46,r:16,t:16,b:44},x0=Math.log10(8),x1=Math.log10(2500);
- const X=v=>m.l+(Math.log10(v)-x0)/(x1-x0)*(W-m.l-m.r),Y=v=>m.t+(1-v)*(H-m.t-m.b);
- let g='';
- [0,.25,.5,.75,1].forEach(v=>g+=`<line x1="${m.l}" x2="${W-m.r}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="${m.l-8}" y="${Y(v)+4}" text-anchor="end" font-size="13" fill="var(--mute)">${fr(v,v%.5?2:1)}</text>`);
- (W<520?[10,100,1000]:[10,30,100,300,1000]).forEach(v=>g+=`<text x="${X(v)}" y="${H-m.b+20}" text-anchor="middle" font-size="13" fill="var(--mute)">${v.toLocaleString('fr-FR')}</text>`);
- g+=`<text x="${(W+m.l)/2}" y="${H-6}" text-anchor="middle" font-size="13" fill="currentColor">nombre effectif de chemins N_eff</text>`;
- const line=(d,c,dash)=>`<polyline points="${d.map(([a,b])=>X(a)+','+Y(b)).join(' ')}" fill="none" stroke="${c}" stroke-width="${dash?2:3}" ${dash?'stroke-dasharray="6 5"':''}/>`+d.map(([a,b])=>`<circle cx="${X(a)}" cy="${Y(b)}" r="${dash?3.5:5}" fill="${dash?'var(--bg)':c}" stroke="${c}" stroke-width="2"/>`).join('');
- g+=line(law.syT,'var(--em)',1)+line(law.syB,'var(--ink)',1)+line(law.mlT,'var(--em)')+line(law.mlB,'var(--ink)');
- g+=`<text x="${X(15)+10}" y="${Y(.94)+4}" font-size="13" font-weight="700" fill="var(--emd)">0,94 : 3 chemins = l'explication</text>`;
- g+=`<text x="${X(1800)}" y="${Y(.2)}" text-anchor="end" font-size="13" font-weight="700" fill="currentColor">0,03 : presque rien</text>`;
- ls.innerHTML=g}
-const roLaw=new ResizeObserver(drawLaw);roLaw.observe(ls);
-
-/* ---------- Structure cards ---------- */
-const st=[
- {t:'Densité ↑',e:'Nécessité de 3 chemins : 0,38 → 0,05. Il faut agréger.',p:'dense'},
- {t:'Pas de communautés',e:'Les modèles retombent au niveau de la popularité (AUC 0,73) ; 3 chemins ne restaurent plus rien pour la boîte noire.',p:'mix'},
- {t:'Bruit ajouté',e:'Suffisance des meilleurs chemins en baisse (0,80 → 0,43) ; sur MovieLens, les faux liens envahissent les explications.',p:'noise'},
- {t:'Degrés inégaux',e:'Quelques chemins par des objets rares concentrent le poids (suffisance 0,58 → 1,03), mais les hubs créent des remplaçants (nécessité 0,30 → 0,10).',p:'hub'},
- {t:'Graphe plus grand',e:'Les faisceaux se diluent : nécessité 0,88 → 0,52 (transparent) de 200 à 1 600 utilisateurs.',p:'size'},
- {t:'Moins dense (MovieLens au quart)',e:'Plus explicable (0,18 → 0,53), moins prévisible (AUC 0,866 → 0,785).',p:'sparse'}];
-function stPic(p){seed=p.length*97;let g='';const pts=(n)=>[...Array(n)].map(()=>[10+rnd()*180,10+rnd()*70]);
- const draw=(P,E,c='var(--mute)')=>E.map(([a,b])=>`<line x1="${P[a][0]}" y1="${P[a][1]}" x2="${P[b][0]}" y2="${P[b][1]}" stroke="${c}" stroke-width="1.2"/>`).join('')+P.map(([x,y])=>`<circle cx="${x}" cy="${y}" r="3.5" fill="var(--ink)"/>`).join('');
- const randE=(n,k)=>[...Array(k)].map(()=>[Math.floor(rnd()*n),Math.floor(rnd()*n)]);
- if(p=='dense'){const P=pts(16);g=draw(P,randE(16,60))}
- else if(p=='sparse'){const P=pts(16);g=draw(P,randE(16,12))}
- else if(p=='mix'){const P=pts(18);g=draw(P,randE(18,26))}
- else if(p=='noise'){const P=pts(16);g=draw(P,randE(16,18))+draw(P,randE(16,10),'var(--hot)')}
- else if(p=='hub'){const P=pts(16);P[0]=[100,45];g=draw(P,[...Array(15)].map((_,i)=>[0,i+1]).concat(randE(16,6)))}
- else {const P=pts(34);g=draw(P,randE(34,42))}
- return g}
-$('#struct').innerHTML=st.map(s=>`<div class="box"><svg class="dia" viewBox="0 0 200 90" role="img" aria-label="${s.t}" style="margin-bottom:8px">${stPic(s.p)}</svg><h3>${s.t}</h3><p style="margin:0">${s.e}</p></div>`).join('');
-
-/* ---------- Rules ---------- */
-const rules=[['3 chemins',14.3,0,'3,0 / 3,0','8 / 8','0'],['7 chemins',15.8,.5,'7,0 / 7,0','18 / 18','0'],['3 voisins',0,0,'3,0 / 3,0','3 / 3','0'],['3 faisceaux',88.2,68.7,'3,0 / 3,0','312 / 163','0'],['1 méta-chemin',98.2,100,'1,0 / 1,0','1 613 / 1 014','0'],
- ['Guidée par la structure',99.2,100,'1,7 / 1,4','1 590 / 1 013','0'],['Hybride',100,100,'1,7 / 2,5','364 / 240','5 / 6',1],['Guidée par le modèle',100,100,'1,8 / 2,5','362 / 239','13 / 16'],['Oracle',100,100,'1,0 / 1,0','1 034 / 753','—']];
-$('#ruleRows').innerHTML=rules.map(([l,t,b,,,,h])=>`<span class="lab" style="${h?'font-weight:800':''}">${l}</span><div style="display:grid;gap:3px"><div class="bar" style="height:12px"><i style="width:${t}%"></i></div><div class="bar" style="height:12px"><i class="bk" style="width:${b}%"></i></div></div><span class="num small">${fr(t,1)} %<br><span style="font-weight:500">${fr(b,1)} %</span></span>`).join('');
-$('#ruleTab').innerHTML=rules.map(([l,,,u,a,c,h])=>`<tr class="${h?'win':''}"><td>${l}</td><td class="n">${u}</td><td class="n">${a}</td><td class="n">${c}</td></tr>`).join('');
-document.querySelectorAll('.stack').forEach(t=>{const hd=[...t.rows[0].cells].map(c=>c.textContent);[...t.tBodies[0].rows].forEach(r=>[...r.cells].forEach((c,i)=>c.dataset.l=hd[i]))});
-
-/* ---------- Consensus ---------- */
-const cons=[
- {t:'La redondance décide de tout',d:'Plus N<sub>eff</sub> est grand, moins quelques chemins expliquent la prédiction.',ev:['MovieLens : 0,94 → 0,03','Synthétique : loi en N<sub>eff</sub><sup>−0,40</sup>','MovieLens au quart : 0,18 → 0,53']},
- {t:'Pour la boîte noire, structure ≈ hasard',d:'Classer les chemins par un poids anti-hubs ne fait pas mieux qu\'un tirage aléatoire.',ev:['MovieLens : 0,03 vs 0,03','Fidélité robuste : indiscernables','Synthétique : hasard ≥ top-3 dans 17/19 configs','5 graines : 0,02–0,03 vs 0,01–0,03']},
- {t:'Changer d\'unité plutôt que de taille',d:'Trois faisceaux gardés seuls maintiennent la décision bien plus souvent que des chemins au hasard de même taille. Leur bascule, elle, tient surtout à leur nombre d\'arêtes.',ev:['Maintien : 89 % / 70 %','Hasard, même taille : 12 % / 15 %','MovieLens : bascule 99 % / 97 %','5 graines : 94 à 99 %','Synthétique : faisceaux retenus 89–90 %']},
- {t:'La suffisance seule ment',d:'Un score « suffisant » peut venir d\'un graphe artificiellement vidé, ou d\'un faux lien.',ev:['Fidélité robuste : 0,05 vs 0,075','Bruit : 61 % à 95 % d\'explications contaminées']},
- {t:'La structure dit où chercher, le modèle quand s\'arrêter',d:'Sans le modèle, la règle se réfugie dans le résumé ; avec lui, elle trouve des explications 4 fois plus petites.',ev:['Hybride : 364 / 240 arêtes','1 méta-chemin : 1 613 / 1 014','Appels : 5 / 6 contre 13 / 16','Neo4j (transparent) : 20/20, même choix']},
- {t:'Les conclusions ne dépendent pas du tirage',d:'Réappris avec 5 graines, les modèles changent un peu (la boîte noire recommande d\'autres films) mais les constats restent.',ev:['AUC transparent 0,865–0,867','AUC boîte noire 0,841–0,853','Recos communes : 93 %+ / 22–44 %']}];
-$('#cons').innerHTML=cons.map((c,i)=>`<div class="box"><h3><span style="color:var(--em);font-size:28px">✓</span>${c.t}</h3><p>${c.d}</p><div class="ev">${c.ev.map(e=>`<span>${e}</span>`).join('')}</div></div>`).join('');
-
-/* timeline dots */
-seed=3;let d='';for(let i=0;i<30;i++){const x=20+i*18;d+=`<circle cx="${x}" cy="60" r="6" fill="${x<408?'var(--em)':'var(--hot)'}" ${x<408?'':'fill-opacity=".35" stroke="var(--hot)" stroke-width="2"'}/>`}
-$('#dots').innerHTML=d;
-
-/* espaces insécables : aucune ponctuation seule en début de ligne, aucun millier coupé */
-const mots=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);
-while(mots.nextNode()){const n=mots.currentNode;if(/SCRIPT|STYLE/.test(n.parentNode.tagName))continue;
- const v=n.data.replace(/ (?=[:;?!»%])/g,'\u00a0').replace(/« /g,'«\u00a0').replace(/(\d) (?=\d{3}(?!\d))/g,'$1\u00a0');if(v!==n.data)n.data=v}
-
-/* une ancre ouvre le chapitre visé */
-const chaps=[...document.querySelectorAll('.chap')],tout=$('#toutOuvrir');
-const ouvre=h=>{const c=h.length>1&&document.getElementById(h.slice(1));if(c&&c.matches('.chap')){c.open=true;c.scrollIntoView()}};
-document.addEventListener('click',e=>{const a=e.target.closest('a[href^="#"]');if(a)ouvre(a.hash)});
-addEventListener('hashchange',()=>ouvre(location.hash));ouvre(location.hash);
-tout.addEventListener('click',()=>{const o=chaps.some(c=>!c.open);chaps.forEach(c=>c.open=o)});
-chaps.forEach(c=>c.addEventListener('toggle',()=>tout.textContent=chaps.every(c=>c.open)?'Tout refermer':'Tout ouvrir'));
-}
-</script>
+<script type="module" src="page.mjs"></script>
 <script type="module" src="explorateur.mjs"></script>
 </body>
 </html>

@@ -2,11 +2,13 @@
 
 [![CI](https://github.com/yanimohellebi26/xai-graph-neo4j/actions/workflows/ci.yml/badge.svg)](https://github.com/yanimohellebi26/xai-graph-neo4j/actions/workflows/ci.yml)
 
-**Démo en ligne : [xai-graph-neo4j.vercel.app](https://xai-graph-neo4j.vercel.app)**. On y choisit une vraie
-prédiction de l'étude, on retire ou on garde des chemins, et le score du modèle transparent est
-recalculé dans le navigateur. La démarche et les résultats suivent, sans rien installer.
-*Live page (in French): pick a real prediction, remove or keep paths, and watch the score recomputed
-in your browser.*
+**Démo en ligne : [xai-graph-neo4j.vercel.app](https://xai-graph-neo4j.vercel.app)**. Une visite en
+trois étapes montre une vraie prédiction de l'étude, ses chemins, puis ce qui change quand on les retire ;
+on explore ensuite librement les quinze prédictions, et le score du modèle transparent est recalculé dans
+le navigateur. La démarche et les résultats suivent, sans rien installer.
+
+**Live demo in English: [xai-graph-neo4j.vercel.app/en](https://xai-graph-neo4j.vercel.app/en/)**. A
+three-step tour shows a real prediction, its paths, and what changes when they are removed.
 
 Les quinze prédictions de la page sont exportées par `scripts/09_explorateur.py` ; pour l'ouvrir en local :
 `python -m http.server -d site`.
@@ -151,7 +153,7 @@ petit graphe aléatoire.
 
 ```bash
 pip install -r requirements.txt
-python -m pytest tests -q          # 35 tests, quelques secondes (Node pour celui de la page web)
+python -m pytest tests -q          # 38 tests, quelques secondes (Node pour ceux de la page web)
 ```
 
 L'intégration continue ([.github/workflows/ci.yml](.github/workflows/ci.yml)) rejoue à chaque push
@@ -163,6 +165,48 @@ la vérification que les notebooks Colab correspondent exactement au code du dé
 
 Prérequis : Docker (pour Neo4j) et Python 3.12.
 
+Sous Linux ou macOS :
+
+```bash
+# 1. Environnement Python
+uv venv .venv --python 3.12                  # ou : python -m venv .venv
+uv pip install --python .venv/bin/python -r requirements.txt
+
+# 2. Neo4j 5.26 + GDS, jeu "Recommendations"
+cp .env.example .env                        # puis choisir un mot de passe dans .env
+# télécharger le dump (non fourni dans ce dépôt) :
+mkdir -p data
+curl -L -o data/recommendations-5.26.dump https://raw.githubusercontent.com/neo4j-graph-examples/recommendations/main/data/recommendations-5.26.dump
+docker compose --profile init run --rm neo4j-load
+docker compose up -d neo4j                    # Neo4j Browser : http://127.0.0.1:17474
+
+# 3. Chaîne complète
+.venv/bin/python scripts/01_graphe.py              # schéma, protocole temporel, export (+ empreinte des tables)
+.venv/bin/python -m pytest tests -q                # tests unitaires
+.venv/bin/python scripts/02_predicteurs.py         # étape 3 (grille d'hyperparamètres)
+.venv/bin/python scripts/03_explications.py        # étapes 4 à 6, utilisateurs de test
+.venv/bin/python scripts/03_explications.py --split valid --light
+.venv/bin/python scripts/04_structure.py synthetic # étape 7 (graphes synthétiques)
+.venv/bin/python scripts/04_structure.py movielens # étape 7 (variantes de MovieLens)
+.venv/bin/python scripts/05_complements.py importance
+.venv/bin/python scripts/05_complements.py portee
+.venv/bin/python scripts/05_complements.py bruit
+.venv/bin/python scripts/05_complements.py graines   # robustesse aux tirages aléatoires
+.venv/bin/python scripts/05_complements.py temoins   # faisceaux contre hasard, à taille égale
+.venv/bin/python scripts/05_complements.py classement  # tête de classement contre popularité
+.venv/bin/python scripts/06_verification_neo4j.py  # Cypher / GDS contre Python
+.venv/bin/python scripts/07_analyse.py             # tableaux, figures, results/resume.json
+.venv/bin/python scripts/08_regle_neo4j.py         # étape 8 : la règle vérifiée dans Neo4j
+.venv/bin/python scripts/09_explorateur.py         # prédictions de la page web (site/explorateur.json)
+
+# 4. Rapport (tous les nombres et tableaux viennent de results/)
+.venv/bin/python tools/make_report_tables.py
+(cd rapport && tectonic rapport.tex)                        # ou pdflatex + bibtex
+```
+
+<details>
+<summary>Les mêmes étapes sous Windows (PowerShell)</summary>
+
 ```powershell
 # 1. Environnement Python
 uv venv .venv --python 3.12                  # ou : python -m venv .venv
@@ -171,6 +215,7 @@ uv pip install --python .venv\Scripts\python.exe -r requirements.txt
 # 2. Neo4j 5.26 + GDS, jeu "Recommendations"
 copy .env.example .env                        # puis choisir un mot de passe dans .env
 # télécharger le dump (non fourni dans ce dépôt) :
+mkdir -Force data
 curl.exe -L -o data\recommendations-5.26.dump https://raw.githubusercontent.com/neo4j-graph-examples/recommendations/main/data/recommendations-5.26.dump
 docker compose --profile init run --rm neo4j-load
 docker compose up -d neo4j                    # Neo4j Browser : http://127.0.0.1:17474
@@ -199,6 +244,8 @@ docker compose up -d neo4j                    # Neo4j Browser : http://127.0.0.1
 cd rapport ; tectonic rapport.tex                           # ou pdflatex + bibtex
 ```
 
+</details>
+
 Le nombre de processus se règle avec l'option `--jobs` ou la variable `XAIGRAPH_JOBS`.
 Durée indicative du tout avec 12 processus : environ 2 h.
 
@@ -219,10 +266,12 @@ Pour vérifier qu'une exécution part bien du même graphe, le notebook affiche 
 exportées de Neo4j (`empreinte_export` dans le résumé final) ; elle doit être égale à celle de
 `results/graphe/empreinte_export.csv`. Après avoir téléchargé le notebook exécuté depuis Colab :
 
-```powershell
-.venv\Scripts\python.exe tools\extract_colab_summary.py notebooks\XAI_Graph_Colab_execute.ipynb <URL du notebook>
-.venv\Scripts\python.exe tools\make_report_tables.py     # met à jour le tableau de l'annexe A
+```bash
+.venv/bin/python tools/extract_colab_summary.py notebooks/XAI_Graph_Colab_execute.ipynb <URL du notebook>
+.venv/bin/python tools/make_report_tables.py     # met à jour le tableau de l'annexe A
 ```
+
+(sous Windows, remplacer `.venv/bin/python` par `.venv\Scripts\python.exe`)
 
 Le notebook est généré par `tools/build_notebook.py main`.
 
