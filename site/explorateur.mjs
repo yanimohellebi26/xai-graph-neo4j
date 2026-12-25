@@ -1,30 +1,31 @@
 /* L'explorateur : choisir une vraie prédiction, prendre une explication, la retirer ou ne garder qu'elle. */
 import { aretes, couverts, enregistre, evaluer, ordre, proba } from './calcul.mjs';
+import { langue, T } from './textes.mjs';
+
+const L = T.explorateur;
 
 const $ = (s) => document.querySelector(s);
-const nb = (x, d = 0) => x.toLocaleString('fr-FR', { minimumFractionDigits: d, maximumFractionDigits: d }).replace(/\u202f/g, '\u00a0');
-const pc = (x) => nb(x * 100, 1) + '\u00a0%';
-const pl = (n, mot) => `${nb(n)}\u00a0${mot}${n > 1 ? 's' : ''}`;
-const typo = (s) => s.replace(/ ([:;?!»%])/g, '\u00a0$1').replace(/« /g, '«\u00a0');
+const nb = (x, d = 0) => x.toLocaleString(T.locale, { minimumFractionDigits: d, maximumFractionDigits: d }).replace(/\u202f/g, '\u00a0');
+const pc = (x) => nb(x * 100, 1) + T.pourcent;
+const pl = (n, mot) => `${nb(n)}\u00a0${L.mots[mot][+L.pluriel(n)]}`;
+const typo = (s) => langue === 'en' ? s : s.replace(/ ([:;?!»%])/g, '\u00a0$1').replace(/« /g, '«\u00a0');
 const esc = (s) => s.replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
 // les rangs de l'étude comptent les ex aequo pour moitié : 4 851,5 est un rang moyen
-const rang = (r) => r === 1 ? '1er' : nb(r, r % 1 ? 1 : 0) + 'e';
+const rang = (r) => L.rang(r, nb(r, r % 1 ? 1 : 0));
 
-const FAMILLES = ['Autres utilisateurs', 'Genres', 'Acteurs', 'Réalisateurs', 'Acteur d\'un film, réalisateur de l\'autre'];
 const COMBIEN = { chemins: [1, 2, 3, 5, 7, 20], faisceaux: [1, 2, 3, 5, 7], familles: [1, 2, 3] };
-const MOT = { chemins: 'chemin', faisceaux: 'faisceau', familles: 'famille' };
 const LISTE = 7;
+const VISITE = 12;   // American Beauty, utilisateur 26 : la prédiction de la visite guidée
 
 let modele, cas, unite = 'chemins', choix = new Set(), mode = 'complet', res;
+let etape = 0;       // étape de la visite, 0 quand on explore librement
 
-const film = (a) => cas.aimes[a][1] ?? `Film aimé n° ${a + 1}`;
+const film = (a) => cas.aimes[a][1] ?? L.filmAime(a + 1);
 function nomChemin(i) {
-  const x = cas.liens[cas.x[i]][2];
-  return `${film(cas.a[i])} : ` + ['un autre utilisateur a aimé les deux', `même genre, ${x}`, `${x} joue dans les deux`,
-    `${x} a réalisé les deux`, `${x} est aux deux génériques`][+cas.t[i]];
+  return film(cas.a[i]) + T.deuxPoints + L.liens[+cas.t[i]](cas.liens[cas.x[i]][2]);
 }
 const compte = (u) => unite === 'faisceaux' ? cas.a.filter((a) => a === u).length : [...cas.t].filter((t) => +t === u).length;
-const nom = (u) => unite === 'chemins' ? nomChemin(u) : unite === 'faisceaux' ? film(u) : FAMILLES[u];
+const nom = (u) => unite === 'chemins' ? nomChemin(u) : unite === 'faisceaux' ? film(u) : L.familles[u];
 
 /* ---------- Dessin ---------- */
 const toile = $('#exGraphe'), ctx = toile.getContext('2d');
@@ -58,6 +59,10 @@ function geometrie() {
 
 /* État d'une arête : 0 présente, 1 dans l'explication, 2 retirée, 3 plus reliée à rien. */
 function etats() {
+  if (etape === 1) {
+    const tout = (t) => new Uint8Array(t.length);
+    return { a: tout(cas.aimes), m: tout(cas.a), x: tout(cas.liens), va: [], vx: [], filigrane: true };
+  }
   const s = aretes(cas, couverts(cas, unite, choix)), v = res.vivant;
   const va = new Uint8Array(cas.aimes.length), vx = new Uint8Array(cas.liens.length);
   v.forEach((o, i) => { if (o) va[cas.a[i]] = vx[cas.x[i]] = 1; });
@@ -67,9 +72,10 @@ function etats() {
 
 function trace(c, e, alpha) {
   const { ux, ax, lx, mx, cy, ya, yx } = geo, n = cas.a.length, fin = Math.min(.55, Math.max(.09, 5 / Math.sqrt(n)));
+  if (e.filigrane) alpha *= .3;
   const ligne = (x1, y1, x2, y2, etat, w) => {
     ctx.strokeStyle = etat === 1 || etat === 2 ? c.rose : c.gris;
-    ctx.globalAlpha = alpha * [w > 1 ? .5 : fin, n > 300 && w === 1 && e.beaucoup ? .5 : .95, .28, n > 300 ? .025 : .07][etat];
+    ctx.globalAlpha = alpha * [w > 1 ? .5 : fin, n > 300 && w === 1 && e.beaucoup ? .5 : .95, e.beaucoup ? .28 : .9, n > 300 ? .025 : .07][etat];
     ctx.lineWidth = etat === 1 ? (e.beaucoup ? w : Math.max(w, 2.6)) : w;
     ctx.setLineDash(etat === 2 ? [3, 5] : []);
     ctx.lineDashOffset = (y1 * 7 + y2 * 3) % 8;   // tirets décalés, sinon ils s'alignent en moiré
@@ -97,31 +103,45 @@ function coupe(s, max) {
 
 function dessine(t) {
   if (!geo || !apres) return;
-  const c = couleurs(), { W, H, ux, ax, lx, mx, cy, ya, yx, ra, rx, large, haut } = geo;
+  const c = couleurs(), { W, H } = geo;
   ctx.clearRect(0, 0, W, H);
   if (avant && t < 1) trace(c, avant, 1 - t);
   trace(c, apres, avant ? t : 1);
-  ctx.globalAlpha = 1;
+  if (apres.filigrane) devine(c);
+  else noeuds(c, avant?.filigrane ? t : 1);
+  bouts(c);
+}
+
+/* Première étape de la visite : seulement le lien que le modèle devine. */
+function devine(c) {
+  const { ux, mx, cy, W } = geo;
+  ctx.globalAlpha = 1; ctx.strokeStyle = c.rose; ctx.lineWidth = 3; ctx.setLineDash([9, 8]);
+  ctx.beginPath(); ctx.moveTo(ux, cy); ctx.lineTo(mx, cy); ctx.stroke(); ctx.setLineDash([]);
+  texte(c, L.devine, W / 2, cy - 18, 'center', true, c.rose);
+}
+
+function noeuds(c, voile) {
+  const { ux, ax, lx, ya, yx, ra, rx, large, haut } = geo;
   yx.forEach((y, i) => {
     ctx.beginPath(); ctx.arc(lx, y, rx, 0, 7);
-    ctx.globalAlpha = apres.vx[i] ? 1 : .3;
+    ctx.globalAlpha = voile * (apres.vx[i] ? 1 : .3);
     ctx.fillStyle = apres.x[i] === 1 ? c.rose : rx < 3 ? c.gris : c.fond; ctx.fill();
     if (rx >= 3) { ctx.strokeStyle = apres.x[i] === 1 ? c.rose : c.gris; ctx.lineWidth = 2; ctx.stroke(); }
   });
   ya.forEach((y, i) => {
     const pris = apres.a[i] === 1 || apres.a[i] === 2;
-    ctx.globalAlpha = apres.va[i] || pris ? 1 : .25;
+    ctx.globalAlpha = voile * (apres.va[i] || pris ? 1 : .25);
     ctx.fillStyle = pris || i === survol ? c.rose : c.encre;
     ctx.beginPath(); ctx.roundRect(ax - ra * 1.5, y - ra, ra * 3, ra * 2, ra * .4); ctx.fill();
   });
-  ctx.globalAlpha = 1;
+  ctx.globalAlpha = voile;
   if (large) {
-    texte(c, 'films aimés', ax, 12, 'center', false, c.gris);
-    texte(c, 'ce qu\'ils partagent avec le film', lx, 12, 'center', false, c.gris);
+    texte(c, L.colonnes[0], ax, 12, 'center', false, c.gris);
+    texte(c, L.colonnes[1], lx, 12, 'center', false, c.gris);
     const place = ax - ux - 46;
     ya.forEach((y, i) => { if (i < LISTE || i === survol) { const p = apres.a[i] === 1 || apres.a[i] === 2 || i === survol; texte(c, coupe(film(i), place), ax - 16, y, 'right', p, p ? c.rose : c.encre); } });
     // un libellé par groupe de liens, écarté du précédent s'il le touche
-    const noms = [[0, 'utilisateur'], [2, 'genre'], [3, 'personne']];
+    const noms = [[0, 'utilisateurs'], [2, 'genres'], [3, 'personnes']];
     let min = haut;
     for (const [type, mot] of noms) {
       const g = yx.filter((_, i) => cas.liens[i][1] === type);
@@ -130,6 +150,11 @@ function dessine(t) {
       texte(c, pl(g.length, mot), lx + 14, y, 'left', false); min = y + 9;
     }
   }
+  ctx.globalAlpha = 1;
+}
+
+function bouts(c) {
+  const { ux, mx, cy, large } = geo;
   const rg = rangCourant(), dedans = rg === null || rg <= 10;
   ctx.fillStyle = c.vert; ctx.beginPath(); ctx.arc(ux, cy, large ? 24 : 19, 0, 7); ctx.fill();
   const lw = large ? 58 : 42;
@@ -138,7 +163,7 @@ function dessine(t) {
   if (!dedans) { ctx.strokeStyle = c.encre; ctx.lineWidth = 2; ctx.setLineDash([4, 4]); ctx.stroke(); ctx.setLineDash([]); }
   ctx.font = '800 14px "Schibsted Grotesk", system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   ctx.fillStyle = '#04140d'; ctx.fillText(cas.utilisateur, ux, cy + 1);
-  ctx.fillStyle = dedans ? c.fond : c.encre; ctx.fillText('Film', mx, cy + 1);
+  ctx.fillStyle = dedans ? c.fond : c.encre; ctx.fillText(L.film, mx, cy + 1);
 }
 
 function anime() {
@@ -159,23 +184,20 @@ function rangCourant() {
 function phrase(rg) {
   const n = cas.a.length, perdus = n - res.restants;
   const effet = cas.logit - cas.logit_sans, garde = (res.logit - cas.logit_sans) / effet;
-  if (!choix.size) return 'Aucune explication choisie. Prenez un élément de la liste, ou un nombre.';
-  if (mode === 'complet') return `En rose, l'explication : ${pl(res.taille, 'arête')}. Retirez-la, ou ne gardez qu'elle, pour voir si elle tient.`;
-  const suite = rg === null ? 'L\'étude n\'a pas mesuré le rang pour ce choix : il faudrait noter tous les films.'
-    : mode === 'retirer'
-      ? (rg > 10 ? 'Le film sort du top 10 : l\'explication était nécessaire.' : 'Le film reste dans le top 10 : l\'explication n\'était pas nécessaire.')
-      : (rg > 10 ? 'Le film sort du top 10 : l\'explication ne suffit pas.' : 'Le film reste dans le top 10 : l\'explication suffit.');
-  const coupes = perdus === 1 ? 'un chemin est coupé' : `${nb(perdus)} chemins sur ${nb(n)} sont coupés`;
-  return mode === 'retirer'
-    ? `${pl(res.aretes, 'arête')} en moins : ${coupes} et ${nb((1 - garde) * 100)} % de l'effet des chemins disparaît. ${suite}`
-    : `Il reste ${pl(res.restants, 'chemin')} sur ${nb(n)}, avec ${nb(garde * 100)} % de l'effet des chemins${garde > 1.005 ? ' : seuls, ils passent par des nœuds moins connectés et pèsent davantage' : ''}. ${suite}`;
+  if (!choix.size) return L.vide;
+  if (mode === 'complet') return L.complet(pl(res.taille, 'aretes'));
+  const suite = rg === null ? L.sansRang : L.suite[mode][+(rg > 10)];
+  const part = (x) => nb(x * 100) + T.pourcent;
+  return (mode === 'retirer'
+    ? L.retire(pl(res.aretes, 'aretes'), perdus === 1 ? L.unCoupe : L.coupes(nb(perdus), nb(n)), part(1 - garde))
+    : L.garde(pl(res.restants, 'chemins'), nb(n), part(garde), garde > 1.005)) + ' ' + suite;
 }
 
 function liste() {
   const o = ordre(cas, unite), vus = o.slice(0, LISTE), autres = [...choix].filter((u) => !vus.includes(u));
   const lignes = [...vus, ...(unite === 'faisceaux' ? autres : [])];
-  $('#exListe').innerHTML = lignes.map((u) => `<li><button type="button" data-u="${u}" aria-pressed="${choix.has(u)}"><span>${esc(typo(nom(u)))}</span>${unite === 'chemins' ? '' : `<small>${pl(compte(u), 'chemin')}</small>`}</button></li>`).join('')
-    + (unite === 'chemins' && autres.length ? `<li class="small mute">et ${pl(autres.length, 'autre')} chemins</li>` : '');
+  $('#exListe').innerHTML = lignes.map((u) => `<li><button type="button" data-u="${u}" aria-pressed="${choix.has(u)}"><span>${esc(typo(nom(u)))}</span>${unite === 'chemins' ? '' : `<small>${pl(compte(u), 'chemins')}</small>`}</button></li>`).join('')
+    + (unite === 'chemins' && autres.length ? `<li class="small mute">${L.et(pl(autres.length, 'autres'))}</li>` : '');
 }
 
 function montre() {
@@ -185,7 +207,7 @@ function montre() {
   const p = proba(res.logit), rg = rangCourant();
   $('#exScore').textContent = pc(p);
   $('#exJauge').style.width = p * 100 + '%';
-  $('#exRang').textContent = rg === null ? 'non mesuré' : rang(rg);
+  $('#exRang').textContent = rg === null ? L.nonMesure : rang(rg);
   $('#exRang').classList.toggle('dehors', rg !== null && rg > 10);
   $('#exPhrase').textContent = typo(phrase(rg));
   document.querySelectorAll('[data-unite]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.unite === unite));
@@ -196,13 +218,13 @@ function montre() {
   avant = apres;
   apres = etats();
   apres.beaucoup = chemins.length > 24;
-  toile.setAttribute('aria-label', typo(`Graphe de l'utilisateur ${cas.utilisateur} vers ${cas.film} : ${pl(cas.a.length, 'chemin')}, dont ${nb(res.restants)} en place.`));
+  toile.setAttribute('aria-label', typo(etape === 1 ? L.grapheVide(cas.utilisateur, cas.film) : L.graphe(cas.utilisateur, cas.film, pl(cas.a.length, 'chemins'), nb(res.restants))));
   anime();
 }
 
 function boutons() {
   const max = ordre(cas, unite).length;
-  $('#exCombien').innerHTML = COMBIEN[unite].filter((k) => k <= max).map((k) => `<button type="button" data-k="${k}" aria-label="${pl(k, MOT[unite]).replace('faisceaus', 'faisceaux')}">${k}</button>`).join('');
+  $('#exCombien').innerHTML = COMBIEN[unite].filter((k) => k <= max).map((k) => `<button type="button" data-k="${k}" aria-label="${pl(k, unite)}">${k}</button>`).join('');
 }
 const prend = (k) => { choix = new Set(ordre(cas, unite).slice(0, k)); };
 
@@ -215,18 +237,43 @@ function changeCas(i) {
   cas = modele.cas[i];
   mode = 'complet'; prend(unite === 'familles' ? 1 : 3);
   $('#exFilm').textContent = cas.film;
-  $('#exQui').textContent = `Recommandé à l'utilisateur ${cas.utilisateur}`;
-  $('#exChemins').textContent = typo(cas.a.length < 5 ? `${pl(cas.a.length, 'chemin')} dans le graphe` : `${pl(cas.a.length, 'chemin')}, l'équivalent de ${nb(cas.n_eff, cas.n_eff < 30 ? 1 : 0)} de même poids`);
-  $('#exCas').setAttribute('aria-valuetext', `${cas.film}, utilisateur ${cas.utilisateur}, ${pl(cas.a.length, 'chemin')}`);
+  $('#exQui').textContent = L.qui(cas.utilisateur);
+  $('#exChemins').textContent = cas.a.length < 5 ? L.dansLeGraphe(pl(cas.a.length, 'chemins')) : L.equivalent(pl(cas.a.length, 'chemins'), nb(cas.n_eff, cas.n_eff < 30 ? 1 : 0));
+  $('#exCas').setAttribute('aria-valuetext', L.curseur(cas.film, cas.utilisateur, pl(cas.a.length, 'chemins')));
   const p = proba(cas.logit), q = proba(cas.logit_sans);
   $('#exPlein').style.left = p * 100 + '%'; $('#exVide').style.left = q * 100 + '%';
-  $('#exReperes').textContent = typo(`Repères : ${pc(q)} sans aucun chemin, ${pc(p)} avec tout le graphe.`);
+  $('#exReperes').textContent = typo(L.reperes(pc(q), pc(p)));
   apres = null; survol = -1;
   geometrie(); boutons(); liste(); montre();
 }
 
+/* ---------- Visite guidée : la prédiction, ses chemins, ce qui change sans eux ---------- */
+function visite(e, u = 'chemins') {
+  etape = e; unite = u; mode = e === 3 ? 'retirer' : 'complet';
+  $('#explorateur').dataset.visite = e;
+  if (cas !== modele.cas[VISITE]) { $('#exCas').value = VISITE; changeCas(VISITE); mode = e === 3 ? 'retirer' : 'complet'; }
+  prend(3); boutons(); liste(); montre();
+  const i = e === 3 && u === 'faisceaux' ? 3 : e - 1, m = enregistre(cas, unite, choix);
+  $('#visTexte').textContent = typo(L.visite.texte[i]({
+    film: cas.film, utilisateur: cas.utilisateur, rang: rang(cas.rang), score: pc(proba(cas.logit)), chemins: pl(cas.a.length, 'chemins'),
+    apres: pc(proba(res.logit)), rangApres: rang(m[1]), rangSeul: rang(m[3]), restants: pl(res.restants, 'autres'), films: [0, 1, 2].map(film) }));
+  $('#visSuite').textContent = L.visite.suite[i];
+  $('#visLibre').hidden = i === 3;
+  document.querySelectorAll('[data-etape]').forEach((b) => +b.dataset.etape === e ? b.setAttribute('aria-current', 'step') : b.removeAttribute('aria-current'));
+}
+function libre() {
+  etape = 0;
+  $('#explorateur').dataset.visite = 0;
+  unite = 'chemins'; mode = 'complet'; prend(3); boutons(); liste(); montre();
+  $('#exCas').focus({ preventScroll: true });
+}
+
 /* ---------- Branchements ---------- */
 function branche() {
+  document.querySelectorAll('[data-etape]').forEach((b) => b.addEventListener('click', () => visite(+b.dataset.etape)));
+  $('#visSuite').addEventListener('click', () => etape < 3 ? visite(etape + 1) : unite === 'chemins' ? visite(3, 'faisceaux') : libre());
+  $('#visLibre').addEventListener('click', libre);
+  $('#visReprise').addEventListener('click', () => { visite(1); $('[data-etape="1"]').focus({ preventScroll: true }); $('#explorateur').scrollIntoView(); });
   $('#exCas').max = modele.cas.length - 1;
   $('#exCas').addEventListener('input', (e) => changeCas(+e.target.value));
   document.querySelectorAll('[data-unite]').forEach((b) => b.addEventListener('click', () => changeUnite(b.dataset.unite)));
@@ -239,6 +286,7 @@ function branche() {
     montre();
   });
   const proche = (e) => {
+    if (etape) return -1;
     const r = toile.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
     if (x < geo.ax - (geo.large ? 130 : 20) || x > geo.ax + 20) return -1;
     let i = -1, d = 14;
@@ -259,14 +307,14 @@ function branche() {
 }
 
 try {
-  const r = await fetch('explorateur.json');
+  const r = await fetch(new URL('explorateur.json', import.meta.url));
   if (!r.ok) throw new Error(r.status);
   modele = await r.json();
   branche();
-  changeCas(+$('#exCas').value);
+  visite(1);
   $('#explorateur').dataset.etat = 'pret';
 } catch (e) {
   $('#explorateur').dataset.etat = 'erreur';
-  $('#exAttente').textContent = 'Les prédictions n\'ont pas pu être chargées. Rechargez la page pour réessayer ; les résultats de l\'étude restent lisibles plus bas.';
+  $('#exAttente').textContent = L.erreur;
   console.warn(e);
 }

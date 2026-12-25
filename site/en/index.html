@@ -1,0 +1,515 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Can a film recommendation be explained from the graph?</title>
+<meta name="description" content="Remove paths from a real recommendation and watch the score change. An explainability study on a Neo4j graph (MovieLens): when a few paths are enough, and when it takes hundreds.">
+<meta name="theme-color" content="#c9e8d9" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#06301f" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="canonical" href="https://xai-graph-neo4j.vercel.app/en/">
+<link rel="alternate" hreflang="fr" href="https://xai-graph-neo4j.vercel.app/">
+<link rel="alternate" hreflang="en" href="https://xai-graph-neo4j.vercel.app/en/">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="en_US">
+<meta property="og:locale:alternate" content="fr_FR">
+<meta property="og:url" content="https://xai-graph-neo4j.vercel.app/en/">
+<meta property="og:title" content="Can a film recommendation be explained from the graph?">
+<meta property="og:description" content="Remove paths from a real recommendation and watch the score change.">
+<meta property="og:image" content="https://xai-graph-neo4j.vercel.app/en/partage.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="The 1,122 paths between a user and American Beauty, three of them in pink">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../style.css">
+</head>
+<body>
+
+<header class="band hero">
+ <div class="wrap">
+  <a class="langue" href="../" hreflang="fr" lang="fr">Français</a>
+  <h1>Can a film recommendation be explained from the graph?</h1>
+  <p class="lead" style="margin:16px 0 0">Yes, but rarely with three paths: when hundreds connect the user to the film, they have to be shown in bundles, and the model has to check that choice.</p>
+  <nav class="liens" aria-label="Code, report and notebook">
+     <a href="https://github.com/yanimohellebi26/xai-graph-neo4j">Code on GitHub</a>
+     <a href="https://github.com/yanimohellebi26/xai-graph-neo4j/raw/main/rapport/rapport.pdf">Report (PDF in French, 52 pages)</a>
+     <a href="https://colab.research.google.com/github/yanimohellebi26/xai-graph-neo4j/blob/main/notebooks/XAI_Graph_Colab.ipynb">Colab notebook (in French)</a>
+  </nav>
+
+  <section class="stage" id="explorateur" data-etat="attente" data-visite="1" aria-labelledby="exFilm">
+   <div class="ex-gauche">
+    <div class="ex-tete">
+     <div>
+      <p id="exQui">A real prediction from the study</p>
+      <h2 id="exFilm">Explorer</h2>
+      <p id="exChemins" class="mute"></p>
+     </div>
+     <div class="ex-cas">
+      <label for="exCas">Change prediction</label>
+      <input type="range" id="exCas" class="range" min="0" max="14" step="1" value="12">
+      <div class="ticks"><span>few paths</span><span>many</span></div>
+     </div>
+    </div>
+    <canvas id="exGraphe" role="img" aria-label="Graph of the selected prediction"></canvas>
+    <p id="exAttente" class="small" role="status">Loading the predictions…</p>
+   </div>
+   <div class="ex-panneau">
+    <div class="visite" role="group" aria-label="Guided tour in three steps">
+     <ol><li><button type="button" data-etape="1" aria-current="step">1. The prediction</button></li><li><button type="button" data-etape="2">2. Its paths</button></li><li><button type="button" data-etape="3">3. Without them</button></li></ol>
+     <p id="visTexte" aria-live="polite"></p>
+     <button type="button" class="vis-suite" id="visSuite">Show the paths</button>
+     <button type="button" class="vis-lien" id="visLibre">Skip the tour</button>
+    </div>
+    <div class="ex-ligne"><span id="exL1">Explain with</span><div class="seg" role="group" aria-labelledby="exL1">
+     <button type="button" data-unite="chemins" aria-pressed="true">Paths</button><button type="button" data-unite="faisceaux" aria-pressed="false">Bundles</button><button type="button" data-unite="familles" aria-pressed="false">Families</button></div></div>
+    <div class="ex-ligne"><span id="exL2">How many</span><div class="seg" role="group" aria-labelledby="exL2" id="exCombien"></div></div>
+    <div class="seg ex-action" role="group" aria-label="Intervention on the graph">
+     <button type="button" data-mode="complet" aria-pressed="true">Whole graph</button><button type="button" data-mode="retirer" aria-pressed="false">Remove</button><button type="button" data-mode="garder" aria-pressed="false">Keep alone</button></div>
+    <div class="ex-lecture">
+     <div><span class="small">Model score</span><strong id="exScore"></strong></div>
+     <div><span class="small">Film rank</span><strong id="exRang"></strong></div>
+    </div>
+    <div class="ex-jauge" aria-hidden="true"><i id="exJauge"></i><b id="exVide"></b><b id="exPlein"></b></div>
+    <p class="small mute" id="exReperes"></p>
+    <p id="exPhrase" aria-live="polite"></p>
+    <h3 class="ex-titre">Most connected to the film</h3>
+    <ul id="exListe"></ul>
+    <button type="button" class="vis-lien" id="visReprise">Replay the guided tour</button>
+   </div>
+   <details class="ex-note"><summary>Where these numbers come from</summary>
+    <p>Fifteen test predictions of the transparent model, picked by a script to cover the full range of redundancy. Your browser redoes the model's computation at every click, and a test checks that it matches the Python score to within one millionth. The rank requires scoring every film, so it is taken from the results of the study and stays empty for choices the study did not measure.</p>
+    <p>A <b>bundle</b> gathers all the paths that go through the same liked film. A <b>family</b> (a meta-path) gathers all the paths of the same type. Removing a path removes its three edges, so any path that shared one of them is cut too. Users are shown only by their number, the others stay anonymous, and no rating is published.</p>
+   </details>
+  </section>
+ </div>
+</header>
+
+<nav class="nav" aria-label="Sections">
+ <a href="#explorateur">Explorer</a><a href="#final">Final result</a><a href="#graphe">The graph</a><a href="#temps">Time</a><a href="#modeles">The 4 model families</a><a href="#unites">Explaining</a><a href="#mesurer">Measuring</a><a href="#movielens">Results</a><a href="#loi">The law</a><a href="#structure">Structure</a><a href="#regle">The rule</a><a href="#consensus">Consensus</a><a href="#limites">Limits</a>
+</nav>
+
+<main>
+
+<section class="band" id="final">
+ <div class="wrap two">
+  <div>
+   <h2>The final result</h2>
+   <p class="quote">A prediction can be explained from the graph, provided the size of the explanation is not fixed in advance.</p>
+   <p>Structure says <b>where to look</b>: if few paths count (low N<sub>eff</sub>), a few paths are enough; otherwise, the explanation has to speak in <b>bundles</b> ("you liked X, which 145 paths connect to this film"). The model says <b>when to stop</b>.</p>
+   <p>The study covers 28,863 nodes in Neo4j (enriched MovieLens), 61,845 explanations evaluated on the test set, and 57 synthetic graphs on top.</p>
+  </div>
+  <div>
+   <div class="scroll"><table class="stack">
+    <thead><tr><th>Explanation</th><th class="n">Success</th><th class="n">Edges</th><th class="n">Model calls</th></tr></thead>
+    <tbody>
+     <tr><td>3 paths</td><td class="n">14.3% / 0%</td><td class="n">8 / 8</td><td class="n">0</td></tr>
+     <tr><td>3 bundles</td><td class="n">88.2% / 68.7%</td><td class="n">312 / 163</td><td class="n">0</td></tr>
+     <tr><td>1 meta-path, which selects nothing</td><td class="n">98.2% / 100%</td><td class="n">1,613 / 1,014</td><td class="n">0</td></tr>
+     <tr class="win"><td>Hybrid rule</td><td class="n">100% / 100%</td><td class="n">364 / 240</td><td class="n">5 / 6</td></tr>
+    </tbody>
+   </table></div>
+   <p class="small mute" style="margin-top:8px">Transparent model / black box. Success: the film leaves the top 10 without the explanation and stays there with the explanation alone.</p>
+   <p>What the hybrid rule brings is <b>size</b> and <b>cost</b>: 4× fewer edges than the one-meta-path summary, and <b>5 to 6 calls</b> to the model, against 13 to 16 for the model-guided rule.</p>
+   <p>It succeeds on every MovieLens test prediction, but that is expected by construction: it stops on the criterion that grades it. The oracle, which knows all the answers, also gets 100%.</p>
+  </div>
+ </div>
+</section>
+
+<div class="chapitres">
+<div class="band" style="padding-block:0"><div class="wrap chap-tete"><h2>The study, step by step</h2><button type="button" id="toutOuvrir">Open all</button></div></div>
+
+<details class="chap" id="graphe">
+<summary><div class="wrap"><h2>Steps 1 and 2: a film graph in Neo4j</h2><p>MovieLens ratings, enriched with actors, directors and genres. To predict is to guess a missing LIKES relationship.</p></div></summary>
+<div class="band">
+ <div class="wrap two">
+  <div>
+   <p>The data is Neo4j's "Recommendations" dataset: <b>MovieLens</b> ratings enriched with actors, directors and genres (TMDB). <b>671 users</b>, <b>9,125 films</b>, <b>100,004 ratings</b> from 1995 to 2016.</p>
+   <p>The question put to the graph: <b>"will this user like this film?"</b> (rating ≥ 4). A derived <span class="tag">LIKES</span> relationship is therefore created for each rating ≥ 4: 51,568 in total. To predict is to guess a <b>LIKES</b> edge that does not exist yet.</p>
+   <p>A film is "recommended" if it makes the <b>first ten</b> of the user's list. That decision is what we then try to explain.</p>
+  </div>
+  <figure>
+   <svg class="dia" viewBox="0 0 560 330" role="img" aria-label="Property Graph schema: User, Movie, Genre, Person">
+    <defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker>
+    <marker id="arh" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="var(--hot)"/></marker></defs>
+    <g fill="none" stroke-width="2" style="color:var(--mute)">
+     <path d="M118 92 C200 40 260 40 330 78" stroke="currentColor" marker-end="url(#ar)"/>
+     <path d="M118 120 C200 160 260 150 330 118" stroke="var(--hot)" stroke-width="4" marker-end="url(#arh)"/>
+     <path d="M400 140 L400 228" stroke="currentColor" marker-end="url(#ar)"/>
+     <path d="M190 262 L326 116" stroke="currentColor" marker-end="url(#ar)"/>
+    </g>
+    <g font-weight="700">
+     <circle cx="80" cy="105" r="40" fill="var(--em)"/><text x="80" y="110" text-anchor="middle" fill="#fff" style="stroke:none">User</text>
+     <text x="80" y="168" text-anchor="middle" fill="currentColor" font-weight="500">671</text>
+     <rect x="332" y="70" width="136" height="70" rx="12" fill="var(--ink)"/><text x="400" y="110" text-anchor="middle" fill="var(--bg)" style="stroke:none">Movie</text>
+     <text x="485" y="66" fill="currentColor" font-weight="500">9,125</text>
+     <rect x="350" y="230" width="100" height="44" rx="22" fill="var(--pk)" stroke="var(--hot)"/><text x="400" y="257" text-anchor="middle" fill="var(--ink)" style="stroke:none">Genre</text>
+     <text x="460" y="257" fill="currentColor" font-weight="500">20</text>
+     <rect x="90" y="240" width="110" height="44" rx="8" fill="var(--card)" stroke="currentColor"/><text x="145" y="267" text-anchor="middle" fill="currentColor" style="stroke:none">Person</text>
+     <text x="145" y="306" text-anchor="middle" fill="currentColor" font-weight="500">19,047 actors / directors</text>
+    </g>
+    <g font-size="13" fill="currentColor">
+     <text x="222" y="40" text-anchor="middle">RATED · 100,004</text>
+     <text x="222" y="170" text-anchor="middle" fill="var(--hot)" font-weight="700">LIKES (rating ≥ 4) · 51,568</text>
+     <text x="410" y="190">IN_GENRE</text>
+     <text x="262" y="214" text-anchor="end">ACTED_IN / DIRECTED</text>
+    </g>
+   </svg>
+   <figcaption>The graph schema. In pink, the only user–film relationship that the models and the explanations read.</figcaption>
+  </figure>
+ </div>
+</div>
+</details>
+
+<details class="chap" id="temps">
+<summary><div class="wrap"><h2>Never cheat with the future</h2><p>Each user has their own prediction time, and the model sees only what existed before it.</p></div></summary>
+<div class="band tint">
+ <div class="wrap two">
+  <figure>
+   <svg class="dia" viewBox="0 0 560 300" role="img" aria-label="Each user has a prediction time after 80% of their ratings; users are sorted chronologically into training, validation and test">
+    <g font-size="13" fill="currentColor">
+     <text x="10" y="24" font-weight="700">One user</text>
+     <g id="dots"></g>
+     <line x1="408" y1="40" x2="408" y2="104" stroke="var(--hot)" stroke-width="3"/>
+     <text x="408" y="122" text-anchor="middle" fill="var(--hot)" font-weight="700">prediction time t</text>
+     <text x="200" y="98" text-anchor="middle">80%: history (known)</text>
+     <text x="480" y="98" text-anchor="middle">20%: to guess</text>
+     <text x="10" y="176" font-weight="700">All users, sorted by t</text>
+     <rect x="10" y="190" width="324" height="46" rx="6" fill="var(--em)"/><text x="172" y="218" text-anchor="middle" fill="#fff" style="stroke:none" font-weight="700">training · 60%</text>
+     <rect x="338" y="190" width="106" height="46" rx="6" fill="var(--pk)" stroke="var(--hot)"/><text x="391" y="218" text-anchor="middle" fill="var(--ink)" style="stroke:none" font-weight="700">validation</text>
+     <rect x="448" y="190" width="104" height="46" rx="6" fill="var(--ink)"/><text x="500" y="218" text-anchor="middle" fill="var(--bg)" style="stroke:none" font-weight="700">test</text>
+     <text x="10" y="262">1996</text><text x="338" y="262">2006</text><text x="448" y="262">2012</text><text x="552" y="262" text-anchor="end">2016</text>
+     <text x="10" y="290" class="mute">381 / 117 / 133 users that can be evaluated</text>
+    </g>
+   </svg>
+   <figcaption>Each user has their own "now". The model sees only the graph as it was at that moment, for everyone.</figcaption>
+  </figure>
+  <div>
+   <p>The classic trap is to cut all ratings at the same date. That does not work here, because <b>411 of the 671 users</b> rated all their films in less than a day (median duration: 73 minutes). With a global cut, only <b>22 users</b> would have both a past and a future.</p>
+   <p>The solution used here: <b>one prediction time per user</b>, placed after 80% of their ratings. The prediction is computed on the <b>snapshot G(t)</b>, the graph that contains only what existed before t. Users are then split chronologically: the oldest for training, the most recent for testing.</p>
+   <p>IMDb ratings and box-office figures are left out, because they were measured after the fact. Four control queries check that no future information leaks: <b>zero violations</b>.</p>
+  </div>
+ </div>
+</div>
+</details>
+
+<details class="chap" id="modeles">
+<summary><div class="wrap"><h2>Step 3: four families of models to predict</h2><p>Two are kept, a transparent model and a black box. At the top of the list, their lead over popularity is not always established.</p></div></summary>
+<div class="band">
+ <div class="wrap">
+  <p class="lead">To know whether a graph explanation is <b>faithful</b>, it has to be tried on a model whose computation is known and on one whose computation is not. Eleven predictors were compared, sorted here into four families.</p>
+  <div class="grid4" style="margin-top:22px" id="fam"></div>
+  <div class="two" style="margin-top:28px">
+   <div>
+    <h3>Prediction quality (AUC, test users)</h3>
+    <p class="small mute">0.5 = chance, 1 = perfect. The two models kept for the rest are in solid colour.</p>
+    <div class="rows" id="aucRows"></div>
+   </div>
+   <div>
+    <h3>What to remember</h3>
+    <p><b>The more "hubs" are penalised</b> (highly connected films and users), the better the prediction: from 0.785 (simple count) to 0.851 (random walk), without learning anything.</p>
+    <p><b>In AUC, the learned transparent model (0.866) and the black box (0.841) are close</b>, and both above popularity (0.779). At the top of the list, where the recommendations being explained are, the lead is much less certain (table below).</p>
+    <p>Among the films a user is going to watch, telling those they will like from those they will not remains hard for every model (AUC ≤ 0.57): structure mostly predicts <b>which films will be watched</b>.</p>
+    <p class="say"><b>No deep learning and no GNN in this project.</b> The black box is FastRP: random vectors propagated through the graph, without learning, followed by a logistic regression. It is the untrained cousin of a GNN; the report says so in its limits.</p>
+   </div>
+  </div>
+  <div style="margin-top:28px">
+   <h3>At the top of the list, the lead over popularity is less clear</h3>
+   <p class="small mute">133 test users. AUC compares liked films with 100 unrated films drawn at random; the three other measures rank all candidate films. In brackets: 95% confidence interval of the gap, paired by user.</p>
+   <div class="scroll"><table class="stack">
+    <thead><tr><th>Measure</th><th class="n">Popularity</th><th class="n">Transparent</th><th class="n">Gap to popularity</th><th class="n">Black box</th><th class="n">Gap to popularity</th></tr></thead>
+    <tbody>
+     <tr><td>AUC, mean per user</td><td class="n">0.815</td><td class="n">0.896</td><td class="n">+0.081 [0.068, 0.095]</td><td class="n">0.886</td><td class="n">+0.071 [0.056, 0.086]</td></tr>
+     <tr><td>Hit@10</td><td class="n">0.256</td><td class="n">0.323</td><td class="n">+0.068 [0.000, 0.135]</td><td class="n">0.346</td><td class="n">+0.090 [−0.015, 0.195]</td></tr>
+     <tr><td>NDCG@10</td><td class="n">0.052</td><td class="n">0.060</td><td class="n">+0.008 [−0.014, 0.026]</td><td class="n">0.083</td><td class="n">+0.032 [0.000, 0.064]</td></tr>
+     <tr><td>MRR</td><td class="n">0.108</td><td class="n">0.134</td><td class="n">+0.026 [−0.006, 0.058]</td><td class="n">0.189</td><td class="n">+0.081 [0.021, 0.145]</td></tr>
+    </tbody>
+   </table></div>
+   <p style="margin-top:10px">A liked film makes the top 10 for 43 users out of 133 with the transparent model, against 34 with plain popularity. <b>For the transparent model, none of these three gaps is established</b>: the intervals touch or contain zero. For the black box, the lead is clear on MRR, borderline on NDCG@10, and not established on Hit@10.</p>
+  </div>
+ </div>
+</div>
+</details>
+
+<details class="chap" id="unites">
+<summary><div class="wrap"><h2>Step 4: four ways to say "why"</h2><p>A neighbour, a path, a bundle or a meta-path: from the finest to the coarsest.</p></div></summary>
+<div class="band pink">
+ <div class="wrap">
+  <p class="lead">An explanation is a piece of the graph. It can be cut finely (one edge) or coarsely (a whole family of paths). Here is the same small graph four times, with what each type of explanation shows in pink.</p>
+  <div class="grid4" style="margin-top:20px" id="units"></div>
+  <div class="grid2" style="margin-top:22px">
+   <div class="box">
+    <h3>Strategies that read only the structure</h3>
+    <p>Fast (under a millisecond once the paths are listed), without querying the model: <b>random paths</b> (the essential baseline), <b>top-k paths</b> that avoid hubs (weight 1/(d(m₁)·d(x)), the idea behind PaGE-Link), <b>user neighbours</b>, <b>film neighbours</b>, <b>bundles</b>, <b>meta-paths</b>.</p>
+   </div>
+   <div class="box">
+    <h3>Strategies that query the model</h3>
+    <p><b>Exact paths</b> (true contribution, transparent model only), <b>occlusion</b> (30 edges removed one by one, ~29 model calls) and <b>greedy counterfactual</b> ("without these relationships, the film would no longer be recommended", up to 300 calls).</p>
+   </div>
+  </div>
+  <p class="small" style="margin-top:14px">Explanations can also be written as <b>Cypher queries</b>. The 399 predictions of each model are evaluated <b>in memory</b>, on the exported graph, because it is much faster. The "what happens without these edges?" test also exists in Neo4j as a <b>rolled-back transaction</b>: delete, recompute, roll back. The final rule was replayed there on <b>20 predictions of the transparent model</b>, with 20 identical choices; it was not replayed for the black box.</p>
+ </div>
+</div>
+</details>
+
+<details class="chap" id="mesurer">
+<summary><div class="wrap"><h2>Step 5: a good explanation is measured by touching the graph</h2><p>Remove the explanation, then keep nothing else, and see whether the film stays in the top 10.</p></div></summary>
+<div class="band">
+ <div class="wrap two">
+  <div>
+   <p>The question is not whether the explanation "looks right". We <b>change the graph</b> and watch what the model does.</p>
+   <p>The <a href="#explorateur">explorer at the top of the page</a> does both, removing the explanation or keeping it alone, on fifteen real predictions.</p>
+  </div>
+  <div>
+   <div class="grid2">
+    <div class="box"><h3>Necessity</h3><p><b>Remove</b> the explanation. If the score collapses, it was necessary. Decision version: the film <b>leaves the top 10</b> ("flipped").</p></div>
+    <div class="box"><h3>Sufficiency</h3><p><b>Keep it alone</b> among all the paths. If the score holds, it is enough. Decision version: the film <b>stays in the top 10</b> ("held").</p></div>
+    <div class="box"><h3>Stability, size, cost</h3><p>Does the explanation change if 1 to 5% of the edges are removed at random? How many units to read (7 at most), and how many actual edges? How many model calls?</p></div>
+    <div class="box"><h3>Redundancy N<sub>eff</sub></h3><p>The <b>effective number of paths</b>: 1 if a single path counts, n if n paths weigh the same. Computed by a simple Cypher query, without the model.</p></div>
+   </div>
+  </div>
+ </div>
+</div>
+</details>
+
+<details class="chap" id="movielens">
+<summary><div class="wrap"><h2>Step 6: the results on MovieLens</h2><p>Three paths are rarely necessary. Three bundles kept alone hold the recommendation far more often than chance.</p></div></summary>
+<div class="band tint">
+ <div class="wrap">
+  <p class="lead">For the 133 test users, the first three recommendations of each model are explained (399 predictions per model), with every strategy and every size. The median recommendation rests on <b>1,223 paths</b> (transparent model) and <b>707</b> (black box).</p>
+
+  <div class="grid2" style="margin-top:20px">
+   <figure class="box"><svg class="dia" id="exSimple" viewBox="0 0 400 240" role="img" aria-label="Low-redundancy prediction: 12 paths, the three best carry everything"></svg>
+    <figcaption><b>Low redundancy.</b> <i>Two Weeks Notice</i> for user 11: only 12 paths (N<sub>eff</sub> = 1.4). The 3 best (same director, same actors as <i>Music and Lyrics</i>) carry <b>100%</b> of the effect.</figcaption></figure>
+   <figure class="box"><svg class="dia" id="exRed" viewBox="0 0 400 240" role="img" aria-label="Redundant prediction: 1122 paths, the three best carry only 10%"></svg>
+    <figcaption><b>High redundancy.</b> <i>American Beauty</i> for user 26: 1,122 paths (N<sub>eff</sub> = 355). The 3 best carry only <b>10%</b>; the <i>Fight Club</i> bundle (71 paths) carries <b>76%</b>.</figcaption></figure>
+  </div>
+
+  <div class="two" style="margin-top:28px">
+   <div>
+    <h3>Necessity and sufficiency at equal size (3 units, 1 meta-path)</h3>
+    <div class="legend"><span style="--c:var(--em)">transparent model</span><span style="--c:var(--ink)">FastRP black box</span></div>
+    <p class="small mute" style="margin:0 0 6px">Share of the paths' effect. 1 = as much as all the paths. Above 1, the bar is cut off.</p>
+    <div class="rows" id="nsRows"></div>
+   </div>
+   <div>
+    <h3>Five findings</h3>
+    <ol style="padding-left:20px;margin:0">
+     <li><p><b>Transparent: 3 paths are sufficient but not necessary.</b> Kept alone, they restore 0.98 of the effect; removed, they take away only 0.18. The film leaves the top 10 in just 15% of cases.</p></li>
+     <li><p><b>Black box: the "best" paths do no better than chance.</b> 0.03 necessity in both cases, with overlapping confidence intervals.</p></li>
+     <li><p><b>Neighbours alone are never enough</b>: isolated edges form no complete path (sufficiency 0 for the transparent model).</p></li>
+     <li><p><b>Bundles are sufficient; their necessity comes mostly from their size.</b> Without 3 bundles, the film leaves the top 10 in 99% (transparent) and 97% (black box) of cases. But random paths with as many edges (312 and 163) manage it too, in 91% and 88% of cases. The difference lies elsewhere: kept alone, bundles hold the film in <b>89%</b> and <b>70%</b> of cases, chance in <b>12%</b> and <b>15%</b>.</p></li>
+     <li><p><b>A meta-path is faithful because it says almost everything</b>: 0.98 necessity, but 96% of the weight and 1,613 edges. It is a summary, and selects nothing.</p></li>
+    </ol>
+   </div>
+  </div>
+
+  <div style="margin-top:28px">
+   <h3>Three bundles against chance</h3>
+   <p class="small mute">Share of the 399 predictions of each model, with the 95% confidence interval (five random draws per prediction). "Same size": random paths drawn until they have exactly as many edges as the three bundles.</p>
+   <div class="scroll"><table class="stack">
+    <thead><tr><th>Explanation</th><th class="n">Edges</th><th class="n">Flipped (removed)</th><th class="n">Held (kept alone)</th><th class="n">Both</th><th class="n">Strictly flipped</th></tr></thead>
+    <tbody id="ctrlTab"></tbody>
+   </table></div>
+   <p style="margin-top:10px"><b>For the black box, bundles do not point to what is necessary</b>: at equal size, chance even takes away a larger share of the effect (0.39 against 0.28). And under <b>strict removal</b>, where only the edges exclusive to the cited paths are removed, three bundles flip only 3% of its recommendations, the same as chance. What they bring is a subgraph that is enough to hold the recommendation and reads in three sentences.</p>
+  </div>
+
+  <div class="grid3" style="margin-top:22px">
+   <div class="box"><h3>A longer list does not help</h3><p>Even with <b>20 paths</b>, necessity tops out at 0.33 (transparent) and 0.16 (black box). <b>A single bundle</b> (0.52) does better than twenty paths.</p></div>
+   <div class="box"><h3>Classic sufficiency misleads</h3><p>When 90% of the other edges are kept (robust fidelity), the lead of the 3 best paths over chance almost disappears: 0.050 against 0.075. The classic figure was mostly measuring an artificially emptied graph.</p></div>
+   <div class="box"><h3>Stable, but not necessarily faithful</h3><p>After removing 1% of the edges, the 3 best paths stay 91% the same (Jaccard 0.91); random ones, 1%. Yet for the black box they are no more faithful than chance.</p></div>
+  </div>
+
+  <div class="two" style="margin-top:22px">
+   <div class="box">
+    <h3>Why the heuristic fails for the black box</h3>
+    <p>The real importance of each path was measured. Among the 10 most important paths, the "anti-hub" weight finds <b>80%</b> for the transparent model (chance: 14%), but only <b>10%</b> for the black box (chance: 3%).</p>
+    <p>FastRP normalises its vectors at each step and mixes hundreds of paths, so removing one path changes almost nothing. It relies mostly on the edges that touch the user and the film, and on the film's <b>popularity</b> (40% of its positive contributions).</p>
+    <p style="margin:0"><b>A structural heuristic is faithful only to a model that computes the way it does.</b></p>
+   </div>
+   <div class="box">
+    <h3>Querying the model finds nothing better</h3>
+    <p><b>Occlusion</b> (3 edges, 29 calls): necessity 0.24 (transparent) and 0.08 (black box).</p>
+    <p><b>Greedy counterfactual</b> (up to 10 edges removed): the film leaves the top 10 in only <b>34.6%</b> and <b>17.3%</b> of cases, for 209 and 246 calls.</p>
+    <p style="margin:0">In a redundant graph, <b>no small set of edges</b> flips the decision most of the time. Paths have to be grouped.</p>
+   </div>
+  </div>
+ </div>
+</div>
+</details>
+
+<details class="chap" id="loi">
+<summary><div class="wrap"><h2>The redundancy law</h2><p>The more paths there are, the less three paths count.</p></div></summary>
+<div class="band">
+ <div class="wrap two">
+  <div>
+   <p>On MovieLens, the necessity of the 3 best paths falls from <b>0.94</b> (fewer than 30 effective paths) to <b>0.03</b> (more than 1,000). Correlation with log N<sub>eff</sub>: <b>−0.94</b> for the transparent model.</p>
+   <p>On the synthetic graphs where only density varies, the curve follows a <b>power law</b>: necessity ∝ N<sub>eff</sub><sup>−b</sup>, with b = 0.40 (transparent, R² = 0.99) and b = 0.67 (black box, R² = 0.90).</p>
+   <p class="small mute">Over the 57 graphs, the trend remains (b = 0.42 and 0.67) but the fit is weaker: at equal redundancy, communities and noise matter too. N<sub>eff</sub> is the best indicator, but other causes play a part.</p>
+   <div class="scroll"><table class="serre">
+    <thead><tr><th rowspan="2">Effective paths</th><th class="n" colspan="2">Effect lost without the 3 best</th><th class="n" colspan="2">Predictions out of 399</th></tr>
+    <tr><th class="n">transparent</th><th class="n">black box</th><th class="n">transparent</th><th class="n">black box</th></tr></thead>
+    <tbody>
+     <tr><td>under 30</td><td class="n">94%</td><td class="n">12%</td><td class="n">54</td><td class="n">18</td></tr>
+     <tr><td>30 to 100</td><td class="n">21%</td><td class="n">3%</td><td class="n">14</td><td class="n">48</td></tr>
+     <tr><td>100 to 300</td><td class="n">8%</td><td class="n">3%</td><td class="n">94</td><td class="n">187</td></tr>
+     <tr><td>300 to 1,000</td><td class="n">4%</td><td class="n">1%</td><td class="n">206</td><td class="n">135</td></tr>
+     <tr><td>over 1,000</td><td class="n">3%</td><td class="n">0%</td><td class="n">31</td><td class="n">11</td></tr>
+    </tbody>
+   </table></div>
+  </div>
+  <figure>
+   <div class="legend"><span style="--c:var(--em)">transparent</span><span style="--c:var(--ink)">black box</span></div>
+   <div class="fig" style="min-height:360px"><svg id="lawSvg" role="img" aria-label="Necessity of the 3 best paths against the effective number of paths, log scale: a clear decrease"></svg></div>
+   <figcaption>Necessity of the 3 best paths against N<sub>eff</sub> (log scale). Solid lines: MovieLens by bracket; dashed: synthetic graphs, mean degree from 8 to 80.</figcaption>
+  </figure>
+ </div>
+</div>
+</details>
+
+<details class="chap" id="structure">
+<summary><div class="wrap"><h2>Step 7: what the shape of the graph changes</h2><p>A denser graph is easier to predict, but harder to explain with a few paths.</p></div></summary>
+<div class="band pink">
+ <div class="wrap">
+  <p class="lead">57 synthetic graphs (one parameter changed at a time, 3 seeds each, 21,092 predictions) and modified versions of MovieLens. Both models are retrained on each graph.</p>
+  <div class="grid3" style="margin-top:18px" id="struct"></div>
+  <div class="two" style="margin-top:22px">
+   <div class="box">
+    <h3>The density paradox</h3>
+    <p>From 8 to 80 liked films per user, AUC <b>rises</b> (0.88 → 0.93) but the necessity of 3 paths <b>collapses</b> (0.38 → 0.05). On MovieLens cut to a quarter, it is the reverse: N<sub>eff</sub> 392 → 11, necessity 0.18 → 0.53, AUC 0.866 → 0.785.</p>
+    <p style="margin:0"><b>The better the prediction, the less a few paths can explain it.</b></p>
+   </div>
+   <div class="box">
+    <h3>The noise trap: faithful but not plausible</h3>
+    <p>When random <span class="tag">LIKES</span> are added, the necessity of the 3 best paths <b>goes up</b> (0.18 → 0.53)… because these fake links go through rare films, which the hub penalty favours. With 25% noise, <b>61%</b> of explanations cite a fake link; with 100%, <b>95%</b>.</p>
+    <p style="margin:0">The explanation describes the model well, but not reality. It then helps to <b>diagnose</b> the model: it gives too much weight to rare nodes.</p>
+   </div>
+  </div>
+ </div>
+</div>
+</details>
+
+<details class="chap" id="regle">
+<summary><div class="wrap"><h2>Step 8: a rule that picks the right level by itself</h2><p>Structure chooses where to start, the model decides where to stop.</p></div></summary>
+<div class="band">
+ <div class="wrap">
+  <p class="lead">No fixed size works. The rule sorts explanations from the finest to the most aggregated, then stops at the <b>first one that is both necessary and sufficient</b>.</p>
+  <div class="ladder" style="margin:20px 0 8px" aria-label="Ladder of explanations">
+   <div class="st" style="background:var(--card);color:var(--em)"><span>1</span><span>2</span><span>3</span><span>5</span><span>7</span><b style="align-self:center;color:var(--ink);padding:0 6px">paths</b></div>
+   <div class="arrow" aria-hidden="true">→</div>
+   <div class="st" style="background:var(--pk);color:var(--hot)"><span>1</span><span>2</span><span>3</span><span>5</span><span>7</span><b style="align-self:center;color:var(--ink);padding:0 6px">bundles</b></div>
+   <div class="arrow" aria-hidden="true">→</div>
+   <div class="st" style="background:var(--card);color:var(--ink)"><span>1</span><span>2</span><span>3</span><b style="align-self:center;padding:0 6px">meta-paths</b></div>
+  </div>
+  <div class="grid3" style="margin-top:16px">
+   <div class="box"><span class="tag">model-guided</span><p>Tests each rung with two interventions (remove, keep alone). Reliable, but <b>13 to 16 calls</b> to the model.</p></div>
+   <div class="box"><span class="tag">structure-guided</span><p>No calls: stops when the explanation covers enough of the paths' weight. It succeeds, but falls back on the <b>meta-path</b> (75 to 92% of cases, ~1,000+ edges).</p></div>
+   <div class="box" style="border:2px solid var(--em)"><span class="tag em">hybrid · chosen</span><p><b>Structure chooses where to start</b> (if N<sub>eff</sub> ≥ 30, single paths are skipped), <b>the model decides where to stop</b>. Same success, <b>5 to 6 calls</b>.</p></div>
+  </div>
+
+  <div class="two" style="margin-top:26px">
+   <div>
+    <h3>Success (decision criterion, MovieLens test)</h3>
+    <p class="small mute">The film leaves the top 10 without the explanation and stays there with the explanation alone, in at most 7 units.</p>
+    <div class="legend"><span style="--c:var(--em)">transparent</span><span style="--c:var(--ink)">black box</span></div>
+    <div class="rows" id="ruleRows"></div>
+    <p class="say"><b>The hybrid's 100% is expected by construction.</b> The rule stops on the criterion later used to grade it, and the ladder ends with meta-paths, which almost always succeed: 98.2% (transparent) and 100% (black box) for one, 100% for two in the transparent case. The oracle, which knows all the answers, is at 100% as well. What the rule brings shows in size and cost.</p>
+   </div>
+   <div>
+    <h3>Size and cost</h3>
+    <div class="scroll"><table class="stack">
+     <thead><tr><th>Rule</th><th class="n">Units</th><th class="n">Edges</th><th class="n">Calls</th></tr></thead>
+     <tbody id="ruleTab"></tbody>
+    </table></div>
+    <p class="small mute" style="margin-top:8px">"Transparent / black box" values, averaged per prediction. The hybrid shows about 4 times fewer edges than a fixed meta-path, which itself needs no calls. The oracle keeps the successful explanation with the fewest units, which is not always the one with the fewest edges.</p>
+   </div>
+  </div>
+
+  <div class="two" style="margin-top:26px">
+   <div>
+    <h3>The chosen level follows redundancy</h3>
+    <p>For the transparent model: under 30 effective paths, the rule <b>always picks paths</b>; between 30 and 100, still 36% of the time; beyond that, almost always <b>bundles</b>, and a meta-path in 32% of cases above 1,000.</p>
+    <p>Under the <b>strict criterion</b> (only the edges exclusive to the cited paths are removed), the hybrid still succeeds in 100% of cases for the transparent model, but with 1,367 edges instead of 364; for the black box, it drops to <b>88.5%</b>, with 978 edges instead of 240.</p>
+    <p>On the 57 synthetic graphs, <b>with no new tuning</b>, the hybrid succeeds in <b>100%</b> (transparent) and <b>98.7%</b> (black box) of cases, like the oracle; a fixed meta-path, in 99.3% and 96.1%. For the black box, the oracle fails on 138 predictions, where no explanation on the ladder works. The hybrid misses <b>2 more</b>: only single paths, which it does not try when the prediction is redundant, succeeded there.</p>
+   </div>
+   <div class="box">
+    <h3>Replayed in Neo4j on 20 predictions</h3>
+    <p>Transparent model only, on 20 predictions covering the full range of redundancy: <b>100% success</b>, the <b>same explanation</b> as the Python computation in 100% of cases, <b>1.6 s</b> median. Sentences produced (translated):</p>
+    <p class="say"><b>N<sub>eff</sub> = 1</b> · <i>Starbuck</i>: "you liked <i>Delivery Man</i>, by the same director (Ken Scott)".</p>
+    <p class="say"><b>N<sub>eff</sub> = 213</b> · <i>The Silence of the Lambs</i>: "you liked <i>The Shawshank Redemption</i>, which 145 paths connect to this film".</p>
+    <p class="say" style="margin-bottom:0"><b>N<sub>eff</sub> = 2,269</b> · <i>The Shawshank Redemption</i>: five liked films (<i>The Fugitive</i>, <i>Forrest Gump</i>, <i>The Silence of the Lambs</i>, <i>Pulp Fiction</i>, <i>The Usual Suspects</i>), each connected by 88 to 155 paths.</p>
+   </div>
+  </div>
+ </div>
+</div>
+</details>
+
+<details class="chap" id="consensus">
+<summary><div class="wrap"><h2>Where the experiments agree</h2><p>Six findings, each confirmed by several independent experiments.</p></div></summary>
+<div class="band tint">
+ <div class="wrap">
+  <p class="lead">Each finding below was confirmed by several independent experiments: the real graph, the synthetic graphs, modified MovieLens, and five retrainings with different random seeds.</p>
+  <div class="cons" style="margin-top:18px" id="cons"></div>
+ </div>
+</div>
+</details>
+
+<details class="chap" id="limites">
+<summary><div class="wrap"><h2>Limits, and a short glossary</h2><p>One real graph, two families of models, and no measure of how understandable the explanations are.</p></div></summary>
+<div class="band">
+ <div class="wrap two">
+  <div>
+   <ul style="padding-left:20px;margin:0">
+    <li><p><b>A single real graph</b>, small (671 users), in a single domain.</p></li>
+    <li><p><b>Few different films</b>: the 399 explained predictions cover only 88 films (transparent) and 52 (black box), and the five most frequent account for 47% of them in both cases.</p></li>
+    <li><p><b>A modest lead over popularity</b> at the top of the list: it is not established for the transparent model.</p></li>
+    <li><p><b>Only two families of models</b>: no GNN, no learned explainer (GNNExplainer, PGExplainer, PaGE-Link). The conclusions on "the black box" hold for FastRP.</p></li>
+    <li><p><b>Paths of length 3</b> only, while the black box reads longer walks.</p></li>
+    <li><p><b>No retraining</b> after an intervention: a prediction is explained, not the learning.</p></li>
+    <li><p><b>The rule's success proves nothing on its own</b>: it stops on the criterion that grades it, and the ladder's last resort almost always succeeds. Only size and number of calls set it apart from the others.</p></li>
+    <li><p><b>Understandability was not measured</b>: "≤ 7 units" is a stand-in; only a study with real readers would settle it.</p></li>
+    <li><p><b>The model is explained, not the user</b>: only 5 to 9% of the explained recommendations were actually liked later.</p></li>
+   </ul>
+  </div>
+  <div>
+   <h3>Short glossary</h3>
+   <dl>
+    <dt>Path</dt><dd>you → liked film → intermediate node (user, genre, actor, director) → recommended film.</dd>
+    <dt>Bundle</dt><dd>all the paths that go through the same liked film.</dd>
+    <dt>Meta-path</dt><dd>a whole family of paths (e.g. all those that go through other users).</dd>
+    <dt>N<sub>eff</sub></dt><dd>effective number of paths: how many paths really carry weight.</dd>
+    <dt>Necessity</dt><dd>what is lost when the explanation is removed.</dd>
+    <dt>Sufficiency</dt><dd>what is kept with the explanation alone.</dd>
+    <dt>Hub</dt><dd>a highly connected node (very popular film, very active user).</dd>
+    <dt>AUC</dt><dd>probability that a liked film is ranked above an unrated film drawn at random.</dd>
+    <dt>Hit@10</dt><dd>share of users with at least one later-liked film in the top 10.</dd>
+    <dt>NDCG@10</dt><dd>quality of the top 10, counting liked films more when they are placed high.</dd>
+    <dt>MRR</dt><dd>mean of 1 / rank of the first liked film.</dd>
+   </dl>
+  </div>
+ </div>
+</div>
+</details>
+</div>
+
+</main>
+
+<footer class="band tint">
+ <div class="wrap">
+  <p>"Can a prediction be explained from a graph?", a project by <a href="https://yanimohellebi.tech">Yani Mohellebi</a>, Université Paris Dauphine – PSL. All figures come from the report and from the repository's <code>results/</code> folder.</p>
+  <nav class="liens" aria-label="Code, report and notebook, bottom of page" style="margin:0 0 10px">
+     <a href="https://github.com/yanimohellebi26/xai-graph-neo4j">Code on GitHub</a>
+     <a href="https://github.com/yanimohellebi26/xai-graph-neo4j/raw/main/rapport/rapport.pdf">Report (PDF in French, 52 pages)</a>
+     <a href="https://colab.research.google.com/github/yanimohellebi26/xai-graph-neo4j/blob/main/notebooks/XAI_Graph_Colab.ipynb">Colab notebook (in French)</a>
+  </nav>
+  <p class="mute" style="margin:0">Data: MovieLens (GroupLens), enriched by Neo4j with TMDB.</p>
+ </div>
+</footer>
+
+<script type="module" src="../page.mjs"></script>
+<script type="module" src="../explorateur.mjs"></script>
+</body>
+</html>
