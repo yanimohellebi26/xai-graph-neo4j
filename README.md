@@ -2,13 +2,11 @@
 
 [![CI](https://github.com/yanimohellebi26/xai-graph-neo4j/actions/workflows/ci.yml/badge.svg)](https://github.com/yanimohellebi26/xai-graph-neo4j/actions/workflows/ci.yml)
 
-**Démo en ligne : [xai-graph-neo4j.vercel.app](https://xai-graph-neo4j.vercel.app)**. Une visite en
-trois étapes montre une vraie prédiction de l'étude, ses chemins, puis ce qui change quand on les retire ;
-on explore ensuite librement les quinze prédictions, et le score du modèle transparent est recalculé dans
-le navigateur. La démarche et les résultats suivent, sans rien installer.
-
-**Live demo in English: [xai-graph-neo4j.vercel.app/en](https://xai-graph-neo4j.vercel.app/en/)**. A
-three-step tour shows a real prediction, its paths, and what changes when they are removed.
+**Démo en ligne : [xai-graph-neo4j.vercel.app](https://xai-graph-neo4j.vercel.app)**. On y choisit une vraie
+prédiction de l'étude, on retire ou on garde des chemins, et le score du modèle transparent est
+recalculé dans le navigateur. La démarche et les résultats suivent, sans rien installer.
+*Live page (in French): pick a real prediction, remove or keep paths, and watch the score recomputed
+in your browser.*
 
 Les quinze prédictions de la page sont exportées par `scripts/09_explorateur.py` ; pour l'ouvrir en local :
 `python -m http.server -d site`.
